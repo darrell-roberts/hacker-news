@@ -2,7 +2,7 @@
 use crate::{
     DefaultFonts,
     article::ArticleView,
-    common::{COMMENT_IMAGE, brighten, comment_entities, hover_element, update_url},
+    common::{COMMENT_IMAGE, comment_close_bar, comment_entities, hover_element, update_url},
     rich_text::{ParsedStyledText, TextLayout, parse_layout, rich_text_runs, url_ranges},
     theme::Theme,
 };
@@ -42,6 +42,8 @@ pub struct CommentView {
     urls: Vec<SharedString>,
     /// Comment id.
     id: ItemKey,
+    /// Is this the first comment
+    is_first: bool,
 }
 
 impl CommentView {
@@ -52,7 +54,12 @@ impl CommentView {
     /// * `cx` - The async application context used to create new entities.
     /// * `item` - The Hacker News API item representing the comment.
     /// * `article_entity` - The entity representing the parent article view.
-    pub fn new(cx: &mut AsyncApp, item: Item, article_entity: Entity<ArticleView>) -> Entity<Self> {
+    pub fn new(
+        cx: &mut AsyncApp,
+        item: Item,
+        article_entity: Entity<ArticleView>,
+        is_first: bool,
+    ) -> Entity<Self> {
         let ParsedStyledText { text, layout, urls } =
             item.text.as_deref().map(parse_layout).unwrap_or_default();
 
@@ -69,6 +76,7 @@ impl CommentView {
             urls: urls.into_iter().map(Into::into).collect(),
             age: parse_friendly_age(item.time).unwrap_or_default().into(),
             id: item.id,
+            is_first,
         })
     }
 
@@ -255,7 +263,7 @@ impl Render for CommentView {
 
         div()
             .bg(theme.surface())
-            .rounded_tl_md()
+            .when(!self.is_first, |this| this.rounded_tl_md())
             .flex_col()
             .w_full()
             .mb_2()
@@ -272,23 +280,11 @@ impl Render for CommentView {
                         .rounded_tl_md()
                         .border_x_1()
                         .border_color(theme.comment_border())
-                        .child(
-                            div()
-                                .bg(theme.comment_border())
-                                .rounded_tl_md()
-                                .text_size(rems(0.75))
-                                .hover(|style| {
-                                    style.bg(brighten(theme.comment_border().into(), 0.2))
-                                })
-                                .cursor_pointer()
-                                .id("close-comments")
-                                .on_click(move |_event, _window, app| {
-                                    comment_entity.update(app, |comment_view, _cx| {
-                                        comment_view.children.clear();
-                                    });
-                                })
-                                .child(""),
-                        )
+                        .child(comment_close_bar(theme, move |_event, _window, app| {
+                            comment_entity.update(app, |comment_view, _cx| {
+                                comment_view.children.clear();
+                            });
+                        }))
                         .children(self.children.clone()),
                 )
             })

@@ -1,6 +1,6 @@
 //! Render implementation for content view.
 use super::ContentView;
-use crate::{common::brighten, pane::Pane, theme::Theme};
+use crate::{common::comment_close_bar, pane::Pane, theme::Theme};
 use gpui::{
     App, AppContext, DefiniteLength, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
     Window, div, prelude::*, px, rems,
@@ -158,28 +158,18 @@ impl ContentView {
             .bg(theme.bg())
             .rounded_tl_md()
             .pb_2()
-            .child(
-                div()
-                    .text_size(rems(0.75))
-                    .bg(theme.comment_border())
-                    .rounded_tl_md()
-                    .cursor_pointer()
-                    .hover(|style| style.bg(brighten(theme.comment_border().into(), 0.2)))
-                    .id("close-comments")
-                    .on_click({
-                        let content_entity = cx.entity();
-                        move |_event, _window, app| {
-                            // Clear any open comments for another article
-                            content_entity.update(app, |content_view, cx| {
-                                content_view.comment_entities.clear();
-                                content_view.viewing_article_id = None;
-                                content_view.article_body_view = None;
-                                cx.notify();
-                            });
-                        }
-                    })
-                    .child(""),
-            )
+            .child(comment_close_bar(theme, {
+                let content_entity = cx.entity();
+                move |_event, _window, app| {
+                    // Clear any open comments for another article
+                    content_entity.update(app, |content_view, cx| {
+                        content_view.comment_entities.clear();
+                        content_view.viewing_article_id = None;
+                        content_view.article_body_view = None;
+                        cx.notify();
+                    });
+                }
+            }))
             .when_some(self.article_body_view.as_ref(), |div, view_styled_text| {
                 div.child(view_styled_text.clone())
             })

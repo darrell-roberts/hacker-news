@@ -340,8 +340,8 @@ impl Render for ArticleView {
             .rounded_md()
             .shadow_md()
             .bg(theme.surface())
-            // .border_1()
             .mr_1()
+            .ml_1()
             .border_color(theme.border())
             .when(viewing_article, |div| div.bg(theme.bg_selected()))
             .when_some(self.order_change_label.as_ref(), |this, label| {
