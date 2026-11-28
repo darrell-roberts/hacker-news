@@ -5,8 +5,8 @@ use crate::{
 };
 use futures::{StreamExt as _, TryStreamExt as _};
 use gpui::{
-    App, AppContext, AsyncApp, Entity, Hsla, Image, SharedString, StyleRefinement, Styled as _,
-    http_client::Url,
+    App, AppContext, AsyncApp, ClickEvent, Entity, Hsla, Image, IntoElement, SharedString,
+    StyleRefinement, TextAlign, Window, div, http_client::Url, prelude::*, rems,
 };
 use gpui_tokio::Tokio;
 use hacker_news_api::ItemKey;
@@ -70,7 +70,8 @@ pub async fn comment_entities(
 
     comment_items
         .into_iter()
-        .map(|comment| CommentView::new(app, comment, article_entity.clone()))
+        .enumerate()
+        .map(|(index, comment)| CommentView::new(app, comment, article_entity.clone(), index == 0))
         .collect()
 }
 
@@ -126,4 +127,31 @@ pub fn brighten(color: Hsla, amount: f32) -> Hsla {
         l: (color.l + amount).clamp(0.0, 1.0),
         ..color
     }
+}
+
+// Comment header bar with close button
+pub fn comment_close_bar(
+    theme: Theme,
+    click_handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .rounded_tl_md()
+        .bg(theme.comment_border())
+        .child(
+            div()
+                .m_1()
+                .w(rems(1.5))
+                .text_size(rems(0.75))
+                .rounded_full()
+                .border_2()
+                .text_align(TextAlign::Center)
+                .cursor_pointer()
+                .hover(|style| style.bg(brighten(theme.comment_border().into(), 0.2)))
+                .id("close-comments")
+                .on_click(click_handler)
+                .child("✕"),
+        )
+        .child("")
 }
