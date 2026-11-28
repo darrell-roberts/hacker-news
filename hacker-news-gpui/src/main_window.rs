@@ -1,6 +1,6 @@
 //! Main Window.
 use crate::{
-    Config, DefaultFonts, content::ContentView, footer::FooterView, header::Header, theme::Theme,
+    Config, DefaultFonts, content::ContentView, footer::FooterView, theme::Theme,
     title_bar::TitleBar,
 };
 use gpui::{
@@ -104,8 +104,6 @@ fn resize_handle(edge: ResizeEdge) -> Stateful<Div> {
 
 /// The main window view.
 pub struct MainWindow {
-    #[expect(dead_code)]
-    header: Entity<Header>,
     content: Entity<ContentView>,
     footer: Entity<FooterView>,
     base_font_size: Pixels,
@@ -122,7 +120,6 @@ impl MainWindow {
     /// * `app` - A mutable reference to the App, used for managing application state and actions.
     ///
     pub fn new(window: &mut Window, app: &mut App) -> Entity<Self> {
-        let header = Header::new(window, app);
         let content = ContentView::new(window, app);
         let footer = FooterView::new(window, app, content.clone());
         let title_bar = TitleBar::new(window, app, "Hacker News Dashboard".into());
@@ -181,7 +178,6 @@ impl MainWindow {
 
             Self {
                 title_bar,
-                header,
                 content,
                 footer,
                 base_font_size: font_size,

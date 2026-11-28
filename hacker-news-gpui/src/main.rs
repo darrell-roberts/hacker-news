@@ -21,7 +21,6 @@ mod comment;
 mod common;
 mod content;
 mod footer;
-mod header;
 mod main_window;
 mod pane;
 mod rich_text;
