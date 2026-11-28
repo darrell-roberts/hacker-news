@@ -186,44 +186,6 @@ impl ContentView {
 
             let list_state = ListState::new(0, gpui::ListAlignment::Top, px(5.0));
 
-            cx.observe_keystrokes(|content_view, event, window, cx| {
-                let articles_active = content_view.articles_focus_handle.is_focused(window);
-                let comments_active = content_view.comments_focus_handle.is_focused(window);
-
-                if articles_active || comments_active {
-                    let handle = if articles_active {
-                        &mut content_view.articles_scroll_handle
-                    } else {
-                        &mut content_view.comments_scroll_handle
-                    };
-
-                    match event.keystroke.key.as_str() {
-                        "home" => {
-                            scroll_handle(handle, cx, Direction::Up, px(f32::MAX));
-                            cx.notify();
-                        }
-                        "end" => {
-                            scroll_handle(handle, cx, Direction::Down, px(f32::MAX));
-                            cx.notify();
-                        }
-                        "pageup" => {
-                            scroll_handle(handle, cx, Direction::Up, handle.bounds().size.height);
-                        }
-                        "pagedown" => {
-                            scroll_handle(handle, cx, Direction::Down, handle.bounds().size.height);
-                        }
-                        "up" => {
-                            scroll_handle(handle, cx, Direction::Up, px(10.0));
-                        }
-                        "down" => {
-                            scroll_handle(handle, cx, Direction::Down, px(10.0));
-                        }
-                        _ => {}
-                    }
-                }
-            })
-            .detach();
-
             cx.observe_global::<ArticleSelection>(move |content_view, cx| {
                 let selection = *cx.global::<ArticleSelection>();
                 // Reset ranks when we change selection.
@@ -308,26 +270,4 @@ impl ContentView {
             0
         }
     }
-}
-
-#[derive(Copy, Clone)]
-enum Direction {
-    Up,
-    Down,
-}
-
-/// Apply scrolling to a scroll handle.
-fn scroll_handle(
-    handle: &mut ScrollHandle,
-    cx: &mut Context<'_, ContentView>,
-    direction: Direction,
-    distance: Pixels,
-) {
-    let mut offset = handle.offset();
-    offset.y = match direction {
-        Direction::Up => offset.y + distance,
-        Direction::Down => offset.y - distance,
-    };
-    handle.set_offset(offset);
-    cx.notify();
 }

@@ -23,6 +23,7 @@ mod content;
 mod footer;
 mod header;
 mod main_window;
+mod pane;
 mod rich_text;
 mod scrollbar;
 mod theme;
@@ -236,6 +237,13 @@ fn main() -> anyhow::Result<()> {
             KeyBinding::load("secondary-4", Box::new(AskTopic), None, false, None, app).unwrap(),
             KeyBinding::load("secondary-5", Box::new(ShowTopic), None, false, None, app).unwrap(),
             KeyBinding::load("secondary-6", Box::new(JobTopic), None, false, None, app).unwrap(),
+            // Key bindings for the Pane view.
+            KeyBinding::new("pagedown", PageDown, Some("Pane")),
+            KeyBinding::new("pageup", PageUp, Some("Pane")),
+            KeyBinding::new("up", LineUp, Some("Pane")),
+            KeyBinding::new("down", LineDown, Some("Pane")),
+            KeyBinding::new("home", ScrollToTop, Some("Pane")),
+            KeyBinding::new("end", ScrollToBottom, Some("Pane")),
         ]);
 
         // Add menu items
@@ -313,6 +321,19 @@ actions!(
         ArticleLimit25,
         ArticleLimit50,
         ArticleLimit75,
+    ]
+);
+
+// Pane view actions
+actions!(
+    pane,
+    [
+        PageUp,
+        PageDown,
+        LineUp,
+        LineDown,
+        ScrollToTop,
+        ScrollToBottom
     ]
 );
 
