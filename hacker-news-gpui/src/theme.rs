@@ -10,8 +10,6 @@ mod light {
     pub const SURFACE: u32 = 0xf2f2f2;
     pub const BORDER: u32 = 0xb5bfc9;
     pub const COMMENT_BORDER: u32 = 0x8a9aa8;
-    pub const BUTTON_ACTIVE: u32 = 0x3b82f6;
-    pub const BUTTON_INACTIVE: u32 = 0x9ca3af;
     pub const ARTICLE_TEXT: u32 = 0xc6ebd9;
     pub const DIVIDER: u32 = 0xc0c4c8;
     pub const TITLE_BAR_BG: u32 = 0xcccccc;
@@ -28,8 +26,6 @@ mod dark {
     pub const SURFACE: u32 = 0x1e1e1e;
     pub const BORDER: u32 = 0x3a3a3a;
     pub const COMMENT_BORDER: u32 = 0xb36b00;
-    pub const BUTTON_ACTIVE: u32 = 0x60a5fa;
-    pub const BUTTON_INACTIVE: u32 = 0x6b7280;
     pub const ARTICLE_TEXT: u32 = 0x204060;
     pub const DIVIDER: u32 = 0x4f4f4f;
     pub const TITLE_BAR_BG: u32 = 0x262626;
@@ -97,20 +93,6 @@ impl Theme {
         rgb(match self {
             Theme::Dark => dark::COMMENT_BORDER,
             Theme::Light => light::COMMENT_BORDER,
-        })
-    }
-
-    pub fn button_active(&self) -> gpui::Rgba {
-        rgb(match self {
-            Theme::Dark => dark::BUTTON_ACTIVE,
-            Theme::Light => light::BUTTON_ACTIVE,
-        })
-    }
-
-    pub fn button_inactive(&self) -> gpui::Rgba {
-        rgb(match self {
-            Theme::Dark => dark::BUTTON_INACTIVE,
-            Theme::Light => light::BUTTON_INACTIVE,
         })
     }
 

@@ -260,12 +260,9 @@ impl ContentView {
     /// Compute the comment count change.
     pub fn comment_count_change(&self, key: ItemKey, current_comment_count: i64) -> i64 {
         let last_comment_count = self.article_comment_counts.get(&key).cloned().unwrap_or(0) as i64;
-        if self.background_refresh_count > 0 {
-            if last_comment_count > 0 && current_comment_count > 0 {
-                current_comment_count - last_comment_count
-            } else {
-                0
-            }
+        if self.background_refresh_count > 0 && last_comment_count > 0 && current_comment_count > 0
+        {
+            current_comment_count - last_comment_count
         } else {
             0
         }
