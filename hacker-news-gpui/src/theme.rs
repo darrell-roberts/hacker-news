@@ -25,7 +25,7 @@ mod dark {
     pub const TEXT_DECREASING: u32 = 0xed333b;
     pub const SURFACE: u32 = 0x1e1e1e;
     pub const BORDER: u32 = 0x3a3a3a;
-    pub const COMMENT_BORDER: u32 = 0xb36b00;
+    pub const COMMENT_BORDER: u32 = 0x4a4a4a;
     pub const ARTICLE_TEXT: u32 = 0x204060;
     pub const DIVIDER: u32 = 0x4f4f4f;
     pub const TITLE_BAR_BG: u32 = 0x262626;
