@@ -6,6 +6,7 @@ use gpui::{
     prelude::*, px, rems, solid_background,
 };
 
+/// Title bar view
 pub struct TitleBar {
     opened_menu: Option<SharedString>,
     title: SharedString,
@@ -30,7 +31,7 @@ impl TitleBar {
             Some(menus) => div().flex().flex_row().gap_2().children(
                 menus
                     .iter()
-                    .map(|menu| self.menu_button(window, cx, theme, menu)),
+                    .map(|menu| self.menu_button(cx, window, theme, menu)),
             ),
             None => div(),
         }
@@ -38,8 +39,8 @@ impl TitleBar {
 
     fn menu_button(
         &self,
+        cx: &Context<Self>,
         window: &Window,
-        cx: &gpui::Context<Self>,
         theme: Theme,
         menu: &OwnedMenu,
     ) -> impl IntoElement {
@@ -100,7 +101,7 @@ fn render_menu_item<'a>(
     operating_system: OperatingSystem,
 ) -> AnyElement {
     match menu_item {
-        gpui::OwnedMenuItem::Separator => div()
+        OwnedMenuItem::Separator => div()
             .w_full()
             .h(px(1.0))
             .mt_1()
@@ -108,7 +109,7 @@ fn render_menu_item<'a>(
             .bg(theme.border())
             .into_any(),
 
-        gpui::OwnedMenuItem::Submenu(owned_menu) => div()
+        OwnedMenuItem::Submenu(owned_menu) => div()
             .p_1()
             .child(owned_menu.name.clone())
             .children(owned_menu.items.iter().map(|menu_item| {
@@ -122,11 +123,11 @@ fn render_menu_item<'a>(
             }))
             .into_any(),
 
-        gpui::OwnedMenuItem::SystemMenu(owned_os_menu) => {
+        OwnedMenuItem::SystemMenu(owned_os_menu) => {
             div().p_1().child(owned_os_menu.name.clone()).into_any()
         }
 
-        gpui::OwnedMenuItem::Action {
+        OwnedMenuItem::Action {
             name,
             action,
             os_action: _,
@@ -222,11 +223,7 @@ fn popover(theme: Theme) -> gpui::Stateful<Div> {
 }
 
 impl Render for TitleBar {
-    fn render(
-        &mut self,
-        window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme: Theme = window.appearance().into();
 
         let button_hover =

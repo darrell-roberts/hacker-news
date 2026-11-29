@@ -126,14 +126,12 @@ impl Render for FooterView {
         _window: &mut Window,
         _cx: &mut gpui::Context<Self>,
     ) -> impl gpui::IntoElement {
-        // let theme: Theme = window.appearance().into();
         let content_entity = self.content_entity.clone();
         let online = self.online;
 
         div()
             .flex()
             .flex_col()
-            // .bg(theme.surface())
             .text_size(rems(0.85))
             .when_some(self.error.as_ref(), |div, error| {
                 div.child(

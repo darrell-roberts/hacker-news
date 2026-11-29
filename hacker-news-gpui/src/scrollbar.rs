@@ -5,7 +5,7 @@
 use crate::theme::Theme;
 use gpui::{
     App, Div, Entity, InteractiveElement, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, ParentElement, Pixels, ScrollHandle, SharedString, Styled, Window, div,
+    MouseUpEvent, ParentElement, Pixels, ScrollHandle, SharedString, Stateful, Styled, Window, div,
     prelude::*, px, relative,
 };
 
@@ -95,7 +95,7 @@ impl Scrollbar {
     /// This is intended to be called from a parent element's `on_mouse_move`
     /// handler so that dragging continues even when the mouse leaves the
     /// narrow scrollbar track.
-    pub fn handle_drag_move(&mut self, event: &MouseMoveEvent, cx: &mut gpui::Context<Self>) {
+    pub fn handle_drag_move(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) {
         let Some(drag) = self.drag_state else {
             return;
         };
@@ -212,7 +212,7 @@ fn thumb_element(
     scroll_fraction: f32,
     theme: Theme,
     entity: Entity<Scrollbar>,
-) -> gpui::Stateful<Div> {
+) -> Stateful<Div> {
     // We use percentage based positioning via top/height style.
     // The thumb height = visible_fraction * 100%, min-clamped to MIN_THUMB_HEIGHT.
     // The thumb top = scroll_fraction * (track_height - thumb_height).
