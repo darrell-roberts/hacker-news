@@ -8,7 +8,7 @@ use crate::{
 };
 use friendly_duration::parse_friendly_age;
 use gpui::{
-    Animation, AnimationExt, AppContext, AsyncApp, Entity, ImageSource, SharedString,
+    Animation, AnimationExt, AppContext, AsyncApp, Div, Entity, ImageSource, SharedString,
     StyleRefinement, Window, div, green, img, prelude::*, pulsating_between, rems, rgb,
 };
 use hacker_news_api::{Item, ItemKey};
@@ -127,9 +127,9 @@ impl ArticleView {
             )
             .child(gpui::div().child(img(self.comment_image.clone())).when(
                 self.loading_comments,
-                |el| {
+                |this| {
                     gpui::div().child(
-                        el.with_animation(
+                        this.with_animation(
                             "comment-loading",
                             Animation::new(Duration::from_secs(1))
                                 .repeat()
@@ -243,15 +243,15 @@ impl ArticleView {
         }
     }
 
-    fn render_title(&mut self, cx: &mut Context<'_, Self>, theme: Theme) -> gpui::Div {
-        let comments_col = div().id("comments").map(|div| {
+    fn render_title(&mut self, cx: &mut Context<'_, Self>, theme: Theme) -> Div {
+        let comments_col = div().id("comments").map(|this| {
             if let Some(comments) = self.comment_count.as_ref() {
-                self.render_comments_cell(hover_element(theme), cx.entity(), div, comments)
+                self.render_comments_cell(hover_element(theme), cx.entity(), this, comments)
                     .into_any()
             } else if self.article_text.is_some() {
                 // The article has a body but no comments. In place of the comment count
                 // we'll add a character and click handler.
-                div.id("text-open")
+                this.id("text-open")
                     .cursor_pointer()
                     .hover(hover_element(theme))
                     .on_click(self.fetch_comments_call_back(cx.entity()))
@@ -260,7 +260,7 @@ impl ArticleView {
                     .child("*")
                     .into_any()
             } else {
-                div.into_any()
+                this.into_any()
             }
         });
 
@@ -277,11 +277,11 @@ impl ArticleView {
                     .id("title")
                     .pl_1()
                     .w_full()
-                    .when(self.order_change > 2, |div| {
-                        div.text_color(theme.text_increasing())
+                    .when(self.order_change > 2, |this| {
+                        this.text_color(theme.text_increasing())
                     })
-                    .when(self.order_change < -2, |div| {
-                        div.text_color(theme.text_decreasing())
+                    .when(self.order_change < -2, |this| {
+                        this.text_color(theme.text_decreasing())
                     })
                     .child(self.title.clone())
                     .cursor_pointer()
@@ -343,7 +343,7 @@ impl Render for ArticleView {
             .mr_1()
             .ml_1()
             .border_color(theme.border())
-            .when(viewing_article, |div| div.bg(theme.bg_selected()))
+            .when(viewing_article, |this| this.bg(theme.bg_selected()))
             .when_some(self.order_change_label.as_ref(), |this, label| {
                 this.child(
                     badge(label.clone())

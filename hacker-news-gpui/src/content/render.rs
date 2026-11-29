@@ -24,8 +24,8 @@ impl Render for ContentView {
             .h_full()
             .min_h_0()
             // Only listen to move/up at the container level when actively dragging
-            .when(self.is_dragging_divider, |div| {
-                div.on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _window, cx| {
+            .when(self.is_dragging_divider, |this| {
+                this.on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _window, cx| {
                     this.articles_width =
                         (event.position.x - this.divider_drag_offset).max(px(100.0));
                     cx.notify();
@@ -41,8 +41,8 @@ impl Render for ContentView {
             })
             // Handle scrollbar drags at the container level so they work
             // even when the mouse leaves the narrow scrollbar track.
-            .when(scrollbar_dragging, |div| {
-                div.on_mouse_move({
+            .when(scrollbar_dragging, |this| {
+                this.on_mouse_move({
                     let articles_scrollbar = self.articles_scrollbar.clone();
                     let comments_scrollbar = self.comments_scrollbar.clone();
                     move |event: &MouseMoveEvent, _window: &mut Window, app: &mut App| {
@@ -114,8 +114,8 @@ impl Render for ContentView {
                         )
                         .child(
                             div()
-                                .when(self.fetching_comments, |div| {
-                                    div.flex()
+                                .when(self.fetching_comments, |this| {
+                                    this.flex()
                                         .h_full()
                                         .w_full()
                                         .justify_center()
@@ -123,13 +123,13 @@ impl Render for ContentView {
                                         .text_size(rems(1.5))
                                         .child("Fetching comments...")
                                 })
-                                .when(!self.fetching_comments, |div| {
-                                    div.child(self.render_comments(cx, theme))
+                                .when(!self.fetching_comments, |this| {
+                                    this.child(self.render_comments(cx, theme))
                                 }),
                         ),
                     )
-                    .when(!self.comment_entities.is_empty(), |div| {
-                        div.child(self.comments_scrollbar.clone())
+                    .when(!self.comment_entities.is_empty(), |this| {
+                        this.child(self.comments_scrollbar.clone())
                     }),
             )
     }
@@ -169,8 +169,8 @@ impl ContentView {
                     });
                 }
             }))
-            .when_some(self.article_body_view.as_ref(), |div, view_styled_text| {
-                div.child(view_styled_text.clone())
+            .when_some(self.article_body_view.as_ref(), |this, view_styled_text| {
+                this.child(view_styled_text.clone())
             })
             .children(self.comment_entities.clone())
     }

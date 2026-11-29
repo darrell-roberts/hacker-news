@@ -155,8 +155,6 @@ impl TitleBar {
             .hover(hover_element(theme))
             .child(menu.name.clone())
             .when(is_open, |this| {
-                let title_bar_entity = cx.entity();
-
                 this.child(
                     deferred(
                         anchored()
@@ -174,7 +172,7 @@ impl TitleBar {
                                         window,
                                         theme,
                                         menu,
-                                        title_bar_entity,
+                                        cx.entity(),
                                         operating_system,
                                     )),
                             ),

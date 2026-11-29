@@ -225,21 +225,20 @@ impl CommentView {
             .flex()
             .flex_row()
             .child(self.comment_count.clone())
-            .child(
-                div()
-                    .child(img(self.comment_image.clone()))
-                    .when(self.loading_comments, |el| {
-                        div().child(
-                            el.with_animation(
-                                "comment-loading",
-                                Animation::new(Duration::from_secs(1))
-                                    .repeat()
-                                    .with_easing(pulsating_between(0.1, 0.8)),
-                                |label, delta| label.opacity(delta),
-                            ),
-                        )
-                    }),
-            )
+            .child(div().child(img(self.comment_image.clone())).when(
+                self.loading_comments,
+                |this| {
+                    div().child(
+                        this.with_animation(
+                            "comment-loading",
+                            Animation::new(Duration::from_secs(1))
+                                .repeat()
+                                .with_easing(pulsating_between(0.1, 0.8)),
+                            |label, delta| label.opacity(delta),
+                        ),
+                    )
+                },
+            ))
     }
 }
 
