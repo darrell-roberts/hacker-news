@@ -192,8 +192,8 @@ impl CommentView {
         cx: &Context<Self>,
         hover: impl Fn(StyleRefinement) -> StyleRefinement,
     ) -> Stateful<Div> {
-        let article_entity = self.article_entity.clone();
         let comment_entity = cx.entity();
+        let article_entity = self.article_entity.clone();
         let comment_ids = self.comment_child_ids.clone();
 
         div()
@@ -202,8 +202,9 @@ impl CommentView {
             .rounded_md()
             .hover(hover)
             .on_click(move |_event, _window, app| {
-                comment_entity.update(app, |this, _cx| {
+                comment_entity.update(app, |this, cx| {
                     this.loading_comments = true;
+                    cx.notify();
                 });
 
                 let comment_ids = comment_ids.clone();
@@ -213,9 +214,10 @@ impl CommentView {
                 app.spawn(async move |async_app| {
                     let comment_entities =
                         comment_entities(async_app, article_entity, &comment_ids).await;
-                    comment_entity.update(async_app, |this, _cx| {
+                    comment_entity.update(async_app, |this, cx| {
                         this.children = comment_entities;
                         this.loading_comments = false;
+                        cx.notify();
                     });
                 })
                 .detach();
