@@ -1,9 +1,10 @@
 //! Setup Scrolling and key navigation actions for a window pane.
-use crate::{LineDown, LineUp, PageDown, PageUp, ScrollToBottom, ScrollToTop};
 use gpui::{
     AnyElement, App, FocusHandle, IntoElement, MouseButton, ParentElement, Pixels, RenderOnce,
     ScrollHandle, Window, div, prelude::*, px,
 };
+
+use crate::content::{LineDown, LineUp, PageDown, PageUp, ScrollToBottom, ScrollToTop};
 
 #[derive(IntoElement)]
 /// A Window Pane

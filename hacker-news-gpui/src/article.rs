@@ -1,6 +1,6 @@
 //! Article view.
 use crate::{
-    badge::{Badge, Location},
+    badge::{Location, badge},
     common::{COMMENT_IMAGE, hover_element, update_url, url_punycode},
     content::{ContentEvent, ContentView},
     rich_text::{ViewStyledText, parse_layout},
@@ -346,7 +346,7 @@ impl Render for ArticleView {
             .when(viewing_article, |div| div.bg(theme.bg_selected()))
             .when_some(self.order_change_label.as_ref(), |this, label| {
                 this.child(
-                    Badge::indicator(label.clone())
+                    badge(label.clone())
                         .location(Location::TopLeft)
                         .color(if self.order_change > 0 {
                             green().into()
@@ -358,7 +358,7 @@ impl Render for ArticleView {
             })
             .when_some(self.unread_count_label.as_ref(), |this, label| {
                 this.child(
-                    Badge::indicator(label.clone())
+                    badge(label.clone())
                         .location(Location::TopRight)
                         .ring_color(theme.surface())
                         .animate(true),

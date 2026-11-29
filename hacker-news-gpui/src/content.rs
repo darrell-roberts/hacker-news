@@ -9,8 +9,8 @@ use background::{
 };
 use futures::channel;
 use gpui::{
-    App, AppContext, Entity, EventEmitter, FocusHandle, ListState, Pixels, ScrollHandle, Window,
-    prelude::*, px,
+    App, AppContext, Entity, EventEmitter, FocusHandle, KeyBinding, ListState, Pixels,
+    ScrollHandle, Window, actions, prelude::*, px,
 };
 use gpui_tokio::JoinError;
 use hacker_news_api::{ArticleType, Item, ItemKey};
@@ -19,6 +19,19 @@ use std::collections::HashMap;
 
 mod background;
 mod render;
+
+// Pane view actions
+actions!(
+    pane,
+    [
+        PageUp,
+        PageDown,
+        LineUp,
+        LineDown,
+        ScrollToTop,
+        ScrollToBottom
+    ]
+);
 
 // Main content view.
 pub struct ContentView {
@@ -100,6 +113,15 @@ impl ContentView {
     ///
     /// Returns an [`Entity<ContentView>`] representing the newly created content view.
     pub fn new(window: &mut Window, app: &mut App) -> Entity<Self> {
+        app.bind_keys([
+            KeyBinding::new("pagedown", PageDown, Some("Pane")),
+            KeyBinding::new("pageup", PageUp, Some("Pane")),
+            KeyBinding::new("up", LineUp, Some("Pane")),
+            KeyBinding::new("down", LineDown, Some("Pane")),
+            KeyBinding::new("home", ScrollToTop, Some("Pane")),
+            KeyBinding::new("end", ScrollToBottom, Some("Pane")),
+        ]);
+
         let articles_focus_handle = app.focus_handle();
         let comments_focus_handle = app.focus_handle();
 

@@ -1,10 +1,29 @@
 //! Title bar.
-use crate::{common::brighten, theme::Theme};
+use crate::{ArticleSelection, common::brighten, theme::Theme};
 use gpui::{
-    AnyElement, App, Div, Entity, Fill, FontWeight, MouseButton, OperatingSystem, OwnedMenu,
-    OwnedMenuItem, Render, SharedString, StyleRefinement, Window, anchored, deferred, div,
-    prelude::*, px, rems, solid_background,
+    Action, AnyElement, App, Div, Entity, Fill, FontWeight, KeyBinding, Menu, MenuItem,
+    MouseButton, OperatingSystem, OwnedMenu, OwnedMenuItem, Render, SharedString, StyleRefinement,
+    Window, actions, anchored, deferred, div, prelude::*, px, rems, solid_background,
 };
+use hacker_news_api::ArticleType;
+use log::info;
+
+// Associate actions using the `actions!` macro (or `impl_actions!` macro)
+actions!(
+    title_bar,
+    [
+        Quit,
+        TopTopic,
+        BestTopic,
+        NewTopic,
+        AskTopic,
+        ShowTopic,
+        JobTopic,
+        ArticleLimit25,
+        ArticleLimit50,
+        ArticleLimit75,
+    ]
+);
 
 /// Title bar view
 pub struct TitleBar {
@@ -15,6 +34,79 @@ pub struct TitleBar {
 impl TitleBar {
     /// Create a new titlebar with title, minimize, maximize and close controls.
     pub fn new(_window: &mut Window, app: &mut App, title: SharedString) -> Entity<Self> {
+        // Add menu action handlers.
+        app.on_action(quit);
+        app.on_action(|_: &TopTopic, app| {
+            app.update_global(|state: &mut ArticleSelection, _cx| {
+                state.viewing_article_type = ArticleType::Top;
+            });
+            update_menus(app);
+        });
+        app.on_action(|_: &BestTopic, app| {
+            app.update_global(|state: &mut ArticleSelection, _cx| {
+                state.viewing_article_type = ArticleType::Best;
+            });
+            update_menus(app);
+        });
+        app.on_action(|_: &NewTopic, app| {
+            app.update_global(|state: &mut ArticleSelection, _cx| {
+                state.viewing_article_type = ArticleType::New;
+            });
+            update_menus(app);
+        });
+        app.on_action(|_: &AskTopic, app| {
+            app.update_global(|state: &mut ArticleSelection, _cx| {
+                state.viewing_article_type = ArticleType::Ask;
+            });
+            update_menus(app);
+        });
+        app.on_action(|_: &ShowTopic, app| {
+            app.update_global(|state: &mut ArticleSelection, _cx| {
+                state.viewing_article_type = ArticleType::Show;
+            });
+            update_menus(app);
+        });
+        app.on_action(|_: &JobTopic, app| {
+            app.update_global(|state: &mut ArticleSelection, _cx| {
+                state.viewing_article_type = ArticleType::Job;
+            });
+            update_menus(app);
+        });
+
+        // Limits
+        app.on_action(|_: &ArticleLimit25, app| {
+            app.update_global(|state: &mut ArticleSelection, _cx| {
+                state.viewing_article_total = 25;
+            });
+            update_menus(app);
+        });
+
+        app.on_action(|_: &ArticleLimit50, app| {
+            app.update_global(|state: &mut ArticleSelection, _cx| {
+                state.viewing_article_total = 50;
+            });
+            update_menus(app);
+        });
+
+        app.on_action(|_: &ArticleLimit75, app| {
+            app.update_global(|state: &mut ArticleSelection, _cx| {
+                state.viewing_article_total = 75;
+            });
+            update_menus(app);
+        });
+        app.bind_keys([
+            KeyBinding::load("secondary-q", Box::new(Quit), None, false, None, app).unwrap(),
+            KeyBinding::load("secondary-1", Box::new(TopTopic), None, false, None, app).unwrap(),
+            KeyBinding::load("secondary-2", Box::new(BestTopic), None, false, None, app).unwrap(),
+            KeyBinding::load("secondary-3", Box::new(NewTopic), None, false, None, app).unwrap(),
+            KeyBinding::load("secondary-4", Box::new(AskTopic), None, false, None, app).unwrap(),
+            KeyBinding::load("secondary-5", Box::new(ShowTopic), None, false, None, app).unwrap(),
+            KeyBinding::load("secondary-6", Box::new(JobTopic), None, false, None, app).unwrap(),
+        ]);
+
+        // Add menu items
+        app.set_menus(build_menus(&TopTopic, &ArticleLimit50));
+
         app.new(|_cx| Self {
             opened_menu: None,
             title,
@@ -322,5 +414,71 @@ fn hover_element(theme: Theme) -> impl Fn(StyleRefinement) -> StyleRefinement {
             .bg(Fill::Color(solid_background(theme.hover())))
             .shadow_md()
             .rounded_md()
+    }
+}
+
+// Define the quit function that is registered with the AppContext
+fn quit(_: &Quit, cx: &mut App) {
+    info!("Gracefully quitting the application...");
+    cx.quit();
+}
+
+// After updating the article selection state rebuild the main menu and
+// set checked selection for actions.
+fn update_menus(app: &mut App) {
+    let state = app.global::<ArticleSelection>();
+    let [selected_topic, selected_limit] = state.as_menu_actions();
+    app.set_menus(build_menus(selected_topic, selected_limit));
+}
+
+fn build_menus(
+    selected_topic: &dyn Action,
+    selected_limit: &dyn Action,
+) -> impl IntoIterator<Item = Menu> {
+    [Menu::new("☰").items([
+        MenuItem::submenu(Menu::new("Topics").items([
+            MenuItem::action("🔝  Top", TopTopic).checked(TopTopic.partial_eq(selected_topic)),
+            MenuItem::action("⭐  Best", BestTopic).checked(BestTopic.partial_eq(selected_topic)),
+            MenuItem::action("🆕  New", NewTopic).checked(NewTopic.partial_eq(selected_topic)),
+            MenuItem::separator(),
+            MenuItem::action("❓  Ask", AskTopic).checked(AskTopic.partial_eq(selected_topic)),
+            MenuItem::action("📺  Show", ShowTopic).checked(ShowTopic.partial_eq(selected_topic)),
+            MenuItem::action("💼  Job", JobTopic).checked(JobTopic.partial_eq(selected_topic)),
+        ])),
+        MenuItem::Separator,
+        MenuItem::Submenu(
+            Menu::new("Limit").items([
+                MenuItem::action("25", ArticleLimit25)
+                    .checked(ArticleLimit25.partial_eq(selected_limit)),
+                MenuItem::action("50", ArticleLimit50)
+                    .checked(ArticleLimit50.partial_eq(selected_limit)),
+                MenuItem::action("75", ArticleLimit75)
+                    .checked(ArticleLimit75.partial_eq(selected_limit)),
+            ]),
+        ),
+        MenuItem::Separator,
+        MenuItem::action("⏻  Quit", Quit),
+    ])]
+}
+
+impl ArticleSelection {
+    /// Article selection as the menu actions.
+    fn as_menu_actions(&self) -> [&dyn Action; 2] {
+        [
+            match self.viewing_article_type {
+                ArticleType::New => &NewTopic,
+                ArticleType::Best => &BestTopic,
+                ArticleType::Top => &TopTopic,
+                ArticleType::Ask => &AskTopic,
+                ArticleType::Show => &ShowTopic,
+                ArticleType::Job => &JobTopic,
+            },
+            match self.viewing_article_total {
+                25 => &ArticleLimit25,
+                50 => &ArticleLimit50,
+                75 => &ArticleLimit75,
+                _ => unreachable!("only 25, 50, 75"),
+            },
+        ]
     }
 }

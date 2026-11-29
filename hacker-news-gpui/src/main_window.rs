@@ -1,114 +1,16 @@
 //! Main Window.
 use crate::{
-    Config, DefaultFonts, content::ContentView, footer::FooterView, theme::Theme,
-    title_bar::TitleBar,
+    Config, DefaultFonts, content::ContentView, footer::FooterView, resize_window::resizing_window,
+    theme::Theme, title_bar::TitleBar,
 };
-use gpui::{
-    App, AppContext, Div, Entity, MouseButton, Pixels, ResizeEdge, SharedString, Stateful, Window,
-    div, prelude::*, px,
-};
-
-pub struct WindowResize {
-    inner: Entity<MainWindow>,
-}
-
-impl WindowResize {
-    /// Create a new resizable window.
-    pub fn new(window: &mut Window, app: &mut App) -> Entity<Self> {
-        let main_window = MainWindow::new(window, app);
-        app.new(|_cx| Self { inner: main_window })
-    }
-}
-
-impl Render for WindowResize {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .relative()
-            .size_full()
-            .child(self.inner.clone())
-            // edges — thin strips along each side
-            .child(
-                resize_handle(ResizeEdge::Top)
-                    .top_0()
-                    .left_0()
-                    .right_0()
-                    .h(px(4.)),
-            )
-            .child(
-                resize_handle(ResizeEdge::Bottom)
-                    .bottom_0()
-                    .left_0()
-                    .right_0()
-                    .h(px(4.)),
-            )
-            .child(
-                resize_handle(ResizeEdge::Left)
-                    .left_0()
-                    .top_0()
-                    .bottom_0()
-                    .w(px(4.)),
-            )
-            .child(
-                resize_handle(ResizeEdge::Right)
-                    .right_0()
-                    .top_0()
-                    .bottom_0()
-                    .w(px(4.)),
-            )
-            // corners — small squares so diagonal resize is reachable
-            .child(
-                resize_handle(ResizeEdge::TopLeft)
-                    .top_0()
-                    .left_0()
-                    .size(px(8.)),
-            )
-            .child(
-                resize_handle(ResizeEdge::TopRight)
-                    .top_0()
-                    .right_0()
-                    .size(px(8.)),
-            )
-            .child(
-                resize_handle(ResizeEdge::BottomLeft)
-                    .bottom_0()
-                    .left_0()
-                    .size(px(8.)),
-            )
-            .child(
-                resize_handle(ResizeEdge::BottomRight)
-                    .bottom_0()
-                    .right_0()
-                    .size(px(8.)),
-            )
-    }
-}
-
-fn resize_handle(edge: ResizeEdge) -> Stateful<Div> {
-    div()
-        .id(SharedString::from(format!("resize-{edge:?}")))
-        .absolute()
-        .hover(|style| match edge {
-            ResizeEdge::Top => style.cursor_n_resize(),
-            ResizeEdge::TopRight => style.cursor_nesw_resize(),
-            ResizeEdge::Right => style.cursor_e_resize(),
-            ResizeEdge::BottomRight => style.cursor_nwse_resize(),
-            ResizeEdge::Bottom => style.cursor_s_resize(),
-            ResizeEdge::BottomLeft => style.cursor_nesw_resize(),
-            ResizeEdge::Left => style.cursor_w_resize(),
-            ResizeEdge::TopLeft => style.cursor_nwse_resize(),
-        })
-        .on_mouse_down(MouseButton::Left, move |_, window, _| {
-            window.start_window_resize(edge);
-        })
-}
+use gpui::{App, AppContext, Entity, Pixels, Window, div, prelude::*, px};
 
 /// The main window view.
 pub struct MainWindow {
+    title_bar: Entity<TitleBar>,
     content: Entity<ContentView>,
     footer: Entity<FooterView>,
     base_font_size: Pixels,
-    // base_font_name: SharedString,
-    title_bar: Entity<TitleBar>,
 }
 
 impl MainWindow {
@@ -120,11 +22,10 @@ impl MainWindow {
     /// * `app` - A mutable reference to the App, used for managing application state and actions.
     ///
     pub fn new(window: &mut Window, app: &mut App) -> Entity<Self> {
+        let title_bar = TitleBar::new(window, app, "Hacker News Dashboard".into());
         let content = ContentView::new(window, app);
         let footer = FooterView::new(window, app, content.clone());
-        let title_bar = TitleBar::new(window, app, "Hacker News Dashboard".into());
-
-        let font_size = app.global::<DefaultFonts>().system_ui.size;
+        let base_font_size = app.global::<DefaultFonts>().system_ui.size;
 
         // Listen to system theme changes.
         window
@@ -180,7 +81,7 @@ impl MainWindow {
                 title_bar,
                 content,
                 footer,
-                base_font_size: font_size,
+                base_font_size,
             }
         })
     }
@@ -259,26 +160,27 @@ impl Render for MainWindow {
         let base_font = &cx.global::<DefaultFonts>().system_ui;
         window.set_rem_size(self.base_font_size);
 
-        div()
-            .id("main_window")
-            .font_family(base_font.family_name.clone())
-            .text_size(base_font.size)
-            .text_color(theme.text_color())
-            .flex()
-            .flex_col()
-            .w_full()
-            .h_full()
-            .bg(theme.bg())
-            .child(self.title_bar.clone())
-            // .child(self.header.clone())
-            .child(div().flex_1().min_h_0().child(self.content.clone()))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .w_full()
-                    .mt_auto()
-                    .child(self.footer.clone()),
-            )
+        resizing_window().child(
+            div()
+                .id("main_window")
+                .font_family(base_font.family_name.clone())
+                .text_size(base_font.size)
+                .text_color(theme.text_color())
+                .flex()
+                .flex_col()
+                .w_full()
+                .h_full()
+                .bg(theme.bg())
+                .child(self.title_bar.clone())
+                .child(div().flex_1().min_h_0().child(self.content.clone()))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .w_full()
+                        .mt_auto()
+                        .child(self.footer.clone()),
+                ),
+        )
     }
 }
