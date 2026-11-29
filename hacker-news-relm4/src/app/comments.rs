@@ -29,6 +29,7 @@ pub enum CommentOutMsg {
 
 #[derive(Debug)]
 pub enum CommentInMsg {
+    #[expect(dead_code, reason = "future use")]
     Visited,
 }
 

@@ -2,8 +2,8 @@
 use super::ContentView;
 use crate::{common::comment_close_bar, pane::Pane, theme::Theme};
 use gpui::{
-    App, AppContext, DefiniteLength, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
-    Window, div, prelude::*, px, rems,
+    App, AppContext, DefiniteLength, Div, MouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, Window, div, prelude::*, px, rems,
 };
 
 impl Render for ContentView {
@@ -142,10 +142,9 @@ impl ContentView {
     ///
     /// * `cx` - Content view context.
     /// * `theme` - The current theme to use for styling.
-    /// * `el` - The div element to render the comments into.
     ///
-    /// Returns a [`gpui::Stateful<gpui::Div>`] containing the rendered comments section.
-    fn render_comments(&self, cx: &mut gpui::Context<ContentView>, theme: Theme) -> gpui::Div {
+    /// Returns a [`Div`] containing the rendered comments section.
+    fn render_comments(&self, cx: &Context<ContentView>, theme: Theme) -> Div {
         // If we don't have either an article body or any comments to show then we have nothing
         // to render.
         if self.article_body_view.is_none() && self.comment_entities.is_empty() {
@@ -177,7 +176,7 @@ impl ContentView {
     }
 
     /// Render the divider to resize window panes
-    fn render_divider(&self, cx: &mut Context<Self>, theme: Theme) -> impl IntoElement {
+    fn render_divider(&self, cx: &Context<Self>, theme: Theme) -> impl IntoElement {
         div()
             .id("divider")
             .h_full()

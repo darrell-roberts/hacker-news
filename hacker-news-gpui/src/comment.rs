@@ -8,10 +8,9 @@ use crate::{
 };
 use friendly_duration::parse_friendly_age;
 use gpui::{
-    Animation, AnimationExt as _, AppContext as _, AsyncApp, Entity, ImageSource,
-    InteractiveElement, InteractiveText, IntoElement, ParentElement, Render, SharedString,
-    StatefulInteractiveElement, StyleRefinement, Styled, StyledText, Window, div, img,
-    prelude::FluentBuilder as _, pulsating_between, rems,
+    Animation, AnimationExt as _, AsyncApp, Div, Entity, ImageSource, InteractiveElement,
+    InteractiveText, SharedString, Stateful, StatefulInteractiveElement, StyleRefinement,
+    StyledText, Window, div, img, prelude::*, pulsating_between, rems,
 };
 use hacker_news_api::{Item, ItemKey};
 use std::{sync::Arc, time::Duration};
@@ -90,12 +89,7 @@ impl CommentView {
     /// # Returns
     ///
     /// Returns a `gpui::Div` element containing the rendered comment text area UI.
-    fn render_text_area(
-        &self,
-        cx: &gpui::Context<Self>,
-        theme: Theme,
-        comment_entity: Entity<CommentView>,
-    ) -> impl IntoElement {
+    fn render_text_area(&self, cx: &Context<Self>, theme: Theme) -> impl IntoElement {
         let link_ranges = url_ranges(&self.text_layout);
         let fonts = cx.global::<DefaultFonts>();
 
@@ -109,7 +103,7 @@ impl CommentView {
                         .with_runs(rich_text_runs(fonts, theme, &self.text_layout).collect()),
                 )
                 .on_hover({
-                    let comment_entity = comment_entity.clone();
+                    let comment_entity = cx.entity();
                     let link_ranges = link_ranges.clone();
                     move |char_index, _event, _window, app| {
                         if let Some(index) = char_index {
@@ -124,12 +118,15 @@ impl CommentView {
                         }
                     }
                 })
-                .on_click(link_ranges, move |index, _window, app| {
-                    comment_entity.read_with(app, |this: &CommentView, app| {
-                        if let Some(url) = this.urls.get(index) {
-                            app.open_url(url);
-                        }
-                    })
+                .on_click(link_ranges, {
+                    let comment_entity = cx.entity();
+                    move |index, _window, app| {
+                        comment_entity.read_with(app, |this: &CommentView, app| {
+                            if let Some(url) = this.urls.get(index) {
+                                app.open_url(url);
+                            }
+                        })
+                    }
                 }),
             )
             .on_hover(|hovered, _window, app| {
@@ -150,15 +147,10 @@ impl CommentView {
     /// # Returns
     ///
     /// Returns a `gpui::Div` element containing the comment footer UI.
-    fn render_comment_footer(
-        &self,
-        theme: Theme,
-        comment_ids: Arc<Vec<ItemKey>>,
-        comment_entity: Entity<CommentView>,
-    ) -> gpui::Div {
+    fn render_comment_footer(&self, cx: &Context<Self>, theme: Theme) -> gpui::Div {
         let id = self.id;
 
-        gpui::div()
+        div()
             .flex()
             .flex_row()
             .italic()
@@ -168,7 +160,7 @@ impl CommentView {
             .border_color(theme.border())
             .text_size(rems(0.75))
             .child(
-                gpui::div()
+                div()
                     .id("comment_id")
                     .child(self.author.clone())
                     .cursor_pointer()
@@ -179,8 +171,8 @@ impl CommentView {
                     .hover(hover_element(theme)),
             )
             .child(self.age.clone())
-            .when(!self.comment_child_ids.is_empty(), |div| {
-                self.render_child_comments(comment_ids, comment_entity, div, hover_element(theme))
+            .when(!self.comment_child_ids.is_empty(), |this| {
+                this.child(self.render_child_comments(cx, hover_element(theme)))
             })
     }
 
@@ -197,45 +189,45 @@ impl CommentView {
     /// Returns a `gpui::Div` element containing the child comments UI.
     fn render_child_comments(
         &self,
-        comment_ids: Arc<Vec<ItemKey>>,
-        comment_entity: Entity<CommentView>,
-        el: gpui::Div,
+        cx: &Context<Self>,
         hover: impl Fn(StyleRefinement) -> StyleRefinement,
-    ) -> gpui::Div {
+    ) -> Stateful<Div> {
         let article_entity = self.article_entity.clone();
+        let comment_entity = cx.entity();
+        let comment_ids = self.comment_child_ids.clone();
 
-        el.child(
-            div()
-                .id("child-comments")
-                .cursor_pointer()
-                .rounded_md()
-                .hover(hover)
-                .on_click(move |_event, _window, app| {
-                    comment_entity.update(app, |this, _cx| {
-                        this.loading_comments = true;
+        div()
+            .id("child-comments")
+            .cursor_pointer()
+            .rounded_md()
+            .hover(hover)
+            .on_click(move |_event, _window, app| {
+                comment_entity.update(app, |this, _cx| {
+                    this.loading_comments = true;
+                });
+
+                let comment_ids = comment_ids.clone();
+                let comment_entity = comment_entity.clone();
+                let article_entity = article_entity.clone();
+
+                app.spawn(async move |async_app| {
+                    let comment_entities =
+                        comment_entities(async_app, article_entity, &comment_ids).await;
+                    comment_entity.update(async_app, |this, _cx| {
+                        this.children = comment_entities;
+                        this.loading_comments = false;
                     });
-
-                    let comment_ids = comment_ids.clone();
-                    let comment_entity = comment_entity.clone();
-                    let article_entity = article_entity.clone();
-
-                    app.spawn(async move |async_app| {
-                        let comment_entities =
-                            comment_entities(async_app, article_entity, &comment_ids).await;
-                        comment_entity.update(async_app, |this, _cx| {
-                            this.children = comment_entities;
-                            this.loading_comments = false;
-                        });
-                    })
-                    .detach();
                 })
-                .flex()
-                .flex_row()
-                .child(self.comment_count.clone())
-                .child(div().child(img(self.comment_image.clone())).when(
-                    self.loading_comments,
-                    |el| {
-                        gpui::div().child(
+                .detach();
+            })
+            .flex()
+            .flex_row()
+            .child(self.comment_count.clone())
+            .child(
+                div()
+                    .child(img(self.comment_image.clone()))
+                    .when(self.loading_comments, |el| {
+                        div().child(
                             el.with_animation(
                                 "comment-loading",
                                 Animation::new(Duration::from_secs(1))
@@ -244,21 +236,14 @@ impl CommentView {
                                 |label, delta| label.opacity(delta),
                             ),
                         )
-                    },
-                )),
-        )
+                    }),
+            )
     }
 }
 
 impl Render for CommentView {
-    fn render(
-        &mut self,
-        window: &mut Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme: Theme = window.appearance().into();
-
-        let comment_ids = self.comment_child_ids.clone();
         let comment_entity = cx.entity();
 
         div()
@@ -268,10 +253,10 @@ impl Render for CommentView {
             .w_full()
             .mb_2()
             .shadow_md()
-            .child(self.render_text_area(cx, theme, comment_entity.clone()))
-            .child(self.render_comment_footer(theme, comment_ids, comment_entity.clone()))
-            .when(!self.children.is_empty(), |el| {
-                el.bg(theme.bg_selected()).child(
+            .child(self.render_text_area(cx, theme))
+            .child(self.render_comment_footer(cx, theme))
+            .when(!self.children.is_empty(), |this| {
+                this.bg(theme.bg_selected()).child(
                     div()
                         .bg(theme.bg())
                         .ml_1()

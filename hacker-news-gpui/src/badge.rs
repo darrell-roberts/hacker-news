@@ -43,30 +43,38 @@ impl Badge {
         }
     }
 
+    #[must_use]
     pub fn indicator(count: SharedString) -> Self {
         Self::new().count(Some(count))
     }
 
+    #[must_use]
     pub fn count(mut self, count: Option<SharedString>) -> Self {
         self.count = count;
         self
     }
 
+    #[must_use]
     pub fn color(mut self, color: Rgba) -> Self {
         self.color = color;
         self
     }
 
+    #[must_use]
+    #[expect(dead_code, reason = "future use")]
     pub fn text_color(mut self, color: Rgba) -> Self {
         self.text_color = color;
         self
     }
 
+    #[must_use]
     pub fn ring_color(mut self, color: Rgba) -> Self {
         self.border_color = Some(color);
         self
     }
 
+    #[must_use]
+    #[expect(dead_code, reason = "future use")]
     pub fn on_click(
         mut self,
         on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -75,11 +83,13 @@ impl Badge {
         self
     }
 
+    #[must_use]
     pub fn location(mut self, location: Location) -> Self {
         self.location = location;
         self
     }
 
+    #[must_use]
     pub fn animate(mut self, animate: bool) -> Self {
         self.animate = animate;
         self
