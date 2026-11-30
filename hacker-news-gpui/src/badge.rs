@@ -29,7 +29,7 @@ pub enum Location {
 }
 
 impl Badge {
-    pub fn new() -> Self {
+    fn new() -> Self {
         Self {
             style: StyleRefinement::default(),
             count: None,
@@ -181,4 +181,9 @@ impl RenderOnce for Badge {
                 .into_any_element()
         }
     }
+}
+
+/// Badge element
+pub fn badge(label: SharedString) -> Badge {
+    Badge::indicator(label)
 }

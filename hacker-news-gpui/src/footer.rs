@@ -133,9 +133,9 @@ impl Render for FooterView {
             .flex()
             .flex_col()
             .text_size(rems(0.85))
-            .when_some(self.error.as_ref(), |div, error| {
-                div.child(
-                    gpui::div()
+            .when_some(self.error.as_ref(), |this, error| {
+                this.child(
+                    div()
                         .text_color(gpui::red())
                         .font_weight(gpui::FontWeight::BOLD)
                         .child(error.clone()),
@@ -175,9 +175,11 @@ impl Render for FooterView {
                                     })
                                     .when_else(
                                         online,
-                                        |el| el.text_color(rgb(0x26a269)).child("[online]"),
-                                        |el| {
-                                            el.text_color(rgb(0xcc3300)).italic().child("[offline]")
+                                        |this| this.text_color(rgb(0x26a269)).child("[online]"),
+                                        |this| {
+                                            this.text_color(rgb(0xcc3300))
+                                                .italic()
+                                                .child("[offline]")
                                         },
                                     ),
                             )

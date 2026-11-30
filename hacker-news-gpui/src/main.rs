@@ -1,15 +1,14 @@
 //! Simple hacker news view.
-use crate::{common::save_config, main_window::WindowResize};
+use crate::{common::save_config, main_window::MainWindow};
 use gpui::{
-    Action, App, BorrowAppContext, Bounds, Global, KeyBinding, Menu, MenuItem, Pixels,
-    SharedString, WindowBounds, WindowDecorations, WindowKind, WindowOptions, actions, point, px,
-    size,
+    Bounds, Global, Pixels, SharedString, WindowBounds, WindowDecorations, WindowKind,
+    WindowOptions, point, px, size,
 };
 use gpui_platform::application;
 use gpui_tokio::Tokio;
 use hacker_news_api::{ApiClient, ArticleType};
 use hacker_news_config::{init_logger, load_config};
-use log::{error, info};
+use log::error;
 use platform_settings::FontData;
 use serde::{Deserialize, Serialize};
 use std::{ops::Deref, sync::Arc};
@@ -23,6 +22,7 @@ mod content;
 mod footer;
 mod main_window;
 mod pane;
+mod resize_window;
 mod rich_text;
 mod scrollbar;
 mod theme;
@@ -51,28 +51,6 @@ pub struct ArticleSelection {
     pub viewing_article_type: ArticleType,
     /// Total articles to view.
     pub viewing_article_total: usize,
-}
-
-impl ArticleSelection {
-    /// Article selection as the menu actions.
-    fn as_menu_actions(&self) -> [&dyn Action; 2] {
-        [
-            match self.viewing_article_type {
-                ArticleType::New => &NewTopic,
-                ArticleType::Best => &BestTopic,
-                ArticleType::Top => &TopTopic,
-                ArticleType::Ask => &AskTopic,
-                ArticleType::Show => &ShowTopic,
-                ArticleType::Job => &JobTopic,
-            },
-            match self.viewing_article_total {
-                25 => &ArticleLimit25,
-                50 => &ArticleLimit50,
-                75 => &ArticleLimit75,
-                _ => unreachable!("only 25, 50, 75"),
-            },
-        ]
-    }
 }
 
 impl Global for ArticleSelection {}
@@ -114,41 +92,9 @@ pub struct DefaultFonts {
 
 impl Global for DefaultFonts {}
 
-fn build_menus(
-    selected_topic: &dyn Action,
-    selected_limit: &dyn Action,
-) -> impl IntoIterator<Item = Menu> {
-    [Menu::new("☰").items([
-        MenuItem::submenu(Menu::new("Topics").items([
-            MenuItem::action("🔝  Top", TopTopic).checked(TopTopic.partial_eq(selected_topic)),
-            MenuItem::action("⭐  Best", BestTopic).checked(BestTopic.partial_eq(selected_topic)),
-            MenuItem::action("🆕  New", NewTopic).checked(NewTopic.partial_eq(selected_topic)),
-            MenuItem::separator(),
-            MenuItem::action("❓  Ask", AskTopic).checked(AskTopic.partial_eq(selected_topic)),
-            MenuItem::action("📺  Show", ShowTopic).checked(ShowTopic.partial_eq(selected_topic)),
-            MenuItem::action("💼  Job", JobTopic).checked(JobTopic.partial_eq(selected_topic)),
-        ])),
-        MenuItem::Separator,
-        MenuItem::Submenu(
-            Menu::new("Limit").items([
-                MenuItem::action("25", ArticleLimit25)
-                    .checked(ArticleLimit25.partial_eq(selected_limit)),
-                MenuItem::action("50", ArticleLimit50)
-                    .checked(ArticleLimit50.partial_eq(selected_limit)),
-                MenuItem::action("75", ArticleLimit75)
-                    .checked(ArticleLimit75.partial_eq(selected_limit)),
-            ]),
-        ),
-        MenuItem::Separator,
-        MenuItem::action("⏻  Quit", Quit),
-    ])]
-}
-
 fn main() -> anyhow::Result<()> {
     init_logger("hacker-news-dashboard")?;
-
     let config = load_config::<Config>(CONFIG_FILE).ok();
-
     let client = Arc::new(hacker_news_api::ApiClient::new()?);
 
     application().run(move |app| {
@@ -160,93 +106,9 @@ fn main() -> anyhow::Result<()> {
             viewing_article_total: 50,
         });
         app.set_global(UrlHover(None));
-
         app.set_global(default_system_fonts(config.as_ref()));
         app.set_global(config.unwrap_or(Config { font_size: 12.0 }));
         app.activate(true);
-
-        // Add menu action handlers.
-        app.on_action(quit);
-        app.on_action(|_: &TopTopic, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_type = ArticleType::Top;
-            });
-            update_menus(app);
-        });
-        app.on_action(|_: &BestTopic, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_type = ArticleType::Best;
-            });
-            update_menus(app);
-        });
-        app.on_action(|_: &NewTopic, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_type = ArticleType::New;
-            });
-            update_menus(app);
-        });
-        app.on_action(|_: &AskTopic, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_type = ArticleType::Ask;
-            });
-            update_menus(app);
-        });
-        app.on_action(|_: &ShowTopic, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_type = ArticleType::Show;
-            });
-            update_menus(app);
-        });
-        app.on_action(|_: &JobTopic, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_type = ArticleType::Job;
-            });
-            update_menus(app);
-        });
-
-        // Limits
-        app.on_action(|_: &ArticleLimit25, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_total = 25;
-            });
-            update_menus(app);
-        });
-
-        app.on_action(|_: &ArticleLimit50, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_total = 50;
-            });
-            update_menus(app);
-        });
-
-        app.on_action(|_: &ArticleLimit75, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_total = 75;
-            });
-            update_menus(app);
-        });
-
-        // Bind hot keys to the actions. The menu items automatically display
-        // the matching keystroke for any action that has a binding.
-        app.bind_keys([
-            KeyBinding::load("secondary-q", Box::new(Quit), None, false, None, app).unwrap(),
-            KeyBinding::load("secondary-1", Box::new(TopTopic), None, false, None, app).unwrap(),
-            KeyBinding::load("secondary-2", Box::new(BestTopic), None, false, None, app).unwrap(),
-            KeyBinding::load("secondary-3", Box::new(NewTopic), None, false, None, app).unwrap(),
-            KeyBinding::load("secondary-4", Box::new(AskTopic), None, false, None, app).unwrap(),
-            KeyBinding::load("secondary-5", Box::new(ShowTopic), None, false, None, app).unwrap(),
-            KeyBinding::load("secondary-6", Box::new(JobTopic), None, false, None, app).unwrap(),
-            // Key bindings for the Pane view.
-            KeyBinding::new("pagedown", PageDown, Some("Pane")),
-            KeyBinding::new("pageup", PageUp, Some("Pane")),
-            KeyBinding::new("up", LineUp, Some("Pane")),
-            KeyBinding::new("down", LineDown, Some("Pane")),
-            KeyBinding::new("home", ScrollToTop, Some("Pane")),
-            KeyBinding::new("end", ScrollToBottom, Some("Pane")),
-        ]);
-
-        // Add menu items
-        app.set_menus(build_menus(&TopTopic, &ArticleLimit50));
 
         app.on_window_closed(|app, _window_id| {
             app.quit();
@@ -298,56 +160,12 @@ fn main() -> anyhow::Result<()> {
                 app_id: Some("io.github.darrellroberts.hacker-news-dashboard".into()),
                 ..Default::default()
             },
-            WindowResize::new,
+            MainWindow::new,
         )
         .expect("Could not open window");
     });
 
     Ok(())
-}
-
-// Associate actions using the `actions!` macro (or `impl_actions!` macro)
-actions!(
-    set_menus,
-    [
-        Quit,
-        TopTopic,
-        BestTopic,
-        NewTopic,
-        AskTopic,
-        ShowTopic,
-        JobTopic,
-        ArticleLimit25,
-        ArticleLimit50,
-        ArticleLimit75,
-    ]
-);
-
-// Pane view actions
-actions!(
-    pane,
-    [
-        PageUp,
-        PageDown,
-        LineUp,
-        LineDown,
-        ScrollToTop,
-        ScrollToBottom
-    ]
-);
-
-// Define the quit function that is registered with the AppContext
-fn quit(_: &Quit, cx: &mut App) {
-    info!("Gracefully quitting the application...");
-    cx.quit();
-}
-
-// After updating the article selection state rebuild the main menu and
-// set checked selection for actions.
-fn update_menus(app: &mut App) {
-    let state = app.global::<ArticleSelection>();
-    let [selected_topic, selected_limit] = state.as_menu_actions();
-    app.set_menus(build_menus(selected_topic, selected_limit));
 }
 
 #[cfg(target_os = "linux")]

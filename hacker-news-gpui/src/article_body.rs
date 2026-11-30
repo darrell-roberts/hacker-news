@@ -5,8 +5,8 @@ use crate::{
     theme::Theme,
 };
 use gpui::{
-    App, AppContext as _, Entity, InteractiveText, Render, SharedString, StyledText, prelude::*,
-    px, rems,
+    App, AppContext as _, Entity, InteractiveText, Render, SharedString, StyledText, div,
+    prelude::*, px, rems,
 };
 use std::rc::Rc;
 
@@ -45,14 +45,14 @@ impl Render for ArticleBodyView {
         let view_styled_text = self.article_text.clone();
         let fonts = cx.global::<DefaultFonts>();
 
-        gpui::div()
+        div()
             .mb_2()
             .bg(theme.article_text())
             .border_1()
             .border_color(theme.border())
             .shadow_md()
             .child(
-                gpui::div().p_1().child(
+                div().p_1().child(
                     InteractiveText::new(
                         "article_body",
                         StyledText::new(view_styled_text.text.clone()).with_runs(
@@ -70,7 +70,7 @@ impl Render for ArticleBodyView {
                 ),
             )
             .child(
-                gpui::div()
+                div()
                     .border_t_1()
                     .border_color(theme.border())
                     .p_1()
