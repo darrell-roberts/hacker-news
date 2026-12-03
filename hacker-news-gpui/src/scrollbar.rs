@@ -5,8 +5,8 @@
 use crate::theme::Theme;
 use gpui::{
     App, Div, Entity, InteractiveElement, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, ParentElement, Pixels, ScrollHandle, SharedString, Stateful, Styled, Window, div,
-    prelude::*, px, relative,
+    MouseUpEvent, ParentElement, Pixels, ScrollHandle, SharedString, Stateful, Styled, Window,
+    canvas, div, prelude::*, px, relative,
 };
 
 const SCROLLBAR_WIDTH: Pixels = px(8.0);
@@ -137,8 +137,36 @@ impl Render for Scrollbar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme: Theme = window.appearance().into();
 
+        let rendered_max_offset_y = self.scroll_handle.max_offset().y;
+        let rendered_viewport_height = self.scroll_handle.bounds().size.height;
+        let rendered_offset_y = self.scroll_handle.offset().y;
+
+        // `ScrollHandle` metrics are updated during `Pane`'s prepaint (after `render`).
+        // Detect post-layout changes here and schedule a follow-up frame so the
+        // scrollbar appears/resizes immediately without waiting for mouse input.
+        let sync_probe = canvas(
+            {
+                let scroll_handle = self.scroll_handle.clone();
+                let scrollbar_entity = cx.entity();
+                move |_bounds, window, _app| {
+                    if scroll_handle.max_offset().y != rendered_max_offset_y
+                        || scroll_handle.bounds().size.height != rendered_viewport_height
+                        || scroll_handle.offset().y != rendered_offset_y
+                    {
+                        window.on_next_frame(move |_window, app| {
+                            scrollbar_entity.update(app, |_, cx| cx.notify());
+                        });
+                    }
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .w(px(0.))
+        .h(px(0.));
+
         if !self.is_scrollable() {
-            return div().into_any();
+            return sync_probe.into_any();
         }
 
         div()
@@ -200,7 +228,8 @@ impl Render for Scrollbar {
                         self.scroll_fraction(),
                         theme,
                         cx.entity(),
-                    )),
+                    ))
+                    .child(sync_probe),
             )
             .into_any()
     }
