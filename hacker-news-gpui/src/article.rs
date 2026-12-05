@@ -303,7 +303,7 @@ impl ArticleView {
                             )
                         }
                     })
-                    .hover(hover_element(theme)),
+                    .hover(|style| style.text_color(theme.text_hover())),
             )
             .child(
                 div()
