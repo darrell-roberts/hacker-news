@@ -3,6 +3,7 @@ use gpui::{Global, WindowAppearance, rgb};
 
 mod light {
     pub const TEXT_COLOR: u32 = 0x444444;
+    pub const TEXT_HOVER: u32 = 0x00000;
     pub const BACKGROUND_COLOR: u32 = 0xb3b3b3;
     pub const HOVER: u32 = 0xe0e4eb;
     pub const TEXT_INCREASING: u32 = 0x15803D;
@@ -19,6 +20,7 @@ mod light {
 
 mod dark {
     pub const TEXT_COLOR: u32 = 0xbfbfbf;
+    pub const TEXT_HOVER: u32 = 0xFFFFFF;
     pub const BACKGROUND_COLOR: u32 = 0x121212;
     pub const HOVER: u32 = 0x2A2A2A;
     pub const TEXT_INCREASING: u32 = 0x57e389;
@@ -128,6 +130,13 @@ impl Theme {
         rgb(match self {
             Theme::Dark => dark::SELECTED,
             Theme::Light => light::SELECTED,
+        })
+    }
+
+    pub fn text_hover(&self) -> gpui::Rgba {
+        rgb(match self {
+            Theme::Dark => dark::TEXT_HOVER,
+            Theme::Light => light::TEXT_HOVER,
         })
     }
 }
