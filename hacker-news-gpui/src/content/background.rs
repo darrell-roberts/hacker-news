@@ -1,12 +1,12 @@
 //! Background tasks.
 use super::{ContentEvent, ContentView};
-use crate::{ApiClientState, ArticleSelection, article::ArticleView};
+use crate::{ApiClientState, ArticleSelection, TokioRuntime, article::ArticleView};
 use futures::{SinkExt, StreamExt, TryStreamExt as _, channel};
 use gpui::{App, AppContext, AsyncApp, Context, Entity};
-use gpui_tokio::JoinError;
 use hacker_news_api::{ArticleType, Item, subscribe_to_article_list};
 use log::{error, info};
 use std::collections::HashMap;
+use tokio::task::JoinHandle;
 
 /// Restarts the background task by dropping the current task and replacing it with a new one.
 pub(super) fn restart_background_task(
@@ -56,7 +56,7 @@ pub(super) enum BackGroundError {
 pub(super) fn start_background_subscriptions(
     app: &mut App,
     entity_content: &Entity<ContentView>,
-) -> gpui::Task<Result<(), JoinError>> {
+) -> JoinHandle<()> {
     let entity_content = entity_content.clone();
     let (tx, mut rx) = channel::mpsc::channel::<Result<Vec<Item>, BackGroundError>>(10);
 
@@ -177,7 +177,7 @@ pub(super) fn start_background_subscriptions(
 pub(super) fn start_background_article_list_subscription(
     app: &mut App,
     mut tx: channel::mpsc::Sender<Result<Vec<Item>, BackGroundError>>,
-) -> gpui::Task<Result<(), JoinError>> {
+) -> JoinHandle<()> {
     let ArticleSelection {
         viewing_article_type,
         viewing_article_total,
@@ -186,8 +186,9 @@ pub(super) fn start_background_article_list_subscription(
     info!("Starting background task for category {viewing_article_type} {viewing_article_total}");
 
     let client = app.read_global(|client: &ApiClientState, _app| client.0.clone());
+    let tokio_runtime = app.global::<TokioRuntime>().handle();
 
-    gpui_tokio::Tokio::spawn(app, async move {
+    tokio_runtime.spawn(async move {
         let (mut rx, handle) =
             subscribe_to_article_list(viewing_article_type, viewing_article_total);
 

@@ -1,17 +1,18 @@
 //! Simple hacker news view.
 use crate::{common::save_config, main_window::MainWindow};
+use anyhow::Context as _;
 use gpui::{
     Bounds, Global, Pixels, SharedString, WindowBounds, WindowDecorations, WindowKind,
     WindowOptions, point, px, size,
 };
 use gpui_platform::application;
-use gpui_tokio::Tokio;
 use hacker_news_api::{ApiClient, ArticleType};
 use hacker_news_config::{init_logger, load_config};
 use log::error;
 use platform_settings::FontData;
 use serde::{Deserialize, Serialize};
 use std::{ops::Deref, sync::Arc};
+use tokio::runtime::{Handle, Runtime};
 
 mod article;
 mod article_body;
@@ -92,14 +93,31 @@ pub struct DefaultFonts {
 
 impl Global for DefaultFonts {}
 
+/// Tokio runtime for async tasks that use tokio
+pub struct TokioRuntime(Arc<Runtime>);
+
+impl TokioRuntime {
+    /// Get the runtime handle
+    pub fn handle(&self) -> &Handle {
+        self.0.handle()
+    }
+
+    /// Get a reference counted runtime.
+    pub fn runtime(&self) -> Arc<Runtime> {
+        self.0.clone()
+    }
+}
+
+impl Global for TokioRuntime {}
+
 fn main() -> anyhow::Result<()> {
     init_logger("hacker-news-dashboard")?;
     let config = load_config::<Config>(CONFIG_FILE).ok();
     let client = Arc::new(hacker_news_api::ApiClient::new()?);
+    let tokio_runtime = TokioRuntime(Arc::new(tokio_runtime()?));
 
     application().run(move |app| {
-        gpui_tokio::init(app);
-
+        app.set_global(tokio_runtime);
         app.set_global(ApiClientState(client));
         app.set_global(ArticleSelection {
             viewing_article_type: ArticleType::Top,
@@ -118,12 +136,12 @@ fn main() -> anyhow::Result<()> {
         // Write back changes made to config to disk.
         app.observe_global::<Config>(|cx| {
             let config = *cx.global::<Config>();
-            Tokio::spawn(cx, async move {
+            let tokio_runtime = cx.global::<TokioRuntime>().handle();
+            tokio_runtime.spawn(async move {
                 if let Err(err) = save_config(config).await {
                     error!("Failed to save config: {err}");
                 }
-            })
-            .detach();
+            });
         })
         .detach();
 
@@ -162,7 +180,7 @@ fn main() -> anyhow::Result<()> {
             },
             MainWindow::new,
         )
-        .expect("Could not open window");
+        .detach();
     });
 
     Ok(())
@@ -212,4 +230,12 @@ fn default_system_fonts(config: Option<&Config>) -> DefaultFonts {
             size: config.map(|c| c.font_size).unwrap_or(14.0).into(),
         },
     }
+}
+
+fn tokio_runtime() -> anyhow::Result<Runtime> {
+    tokio::runtime::Builder::new_multi_thread()
+        .name("api runtime")
+        .enable_all()
+        .build()
+        .context("Failed to create tokio runtime")
 }

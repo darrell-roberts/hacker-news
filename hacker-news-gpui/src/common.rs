@@ -1,14 +1,13 @@
 //! Common functions.
 use crate::{
-    ApiClientState, CONFIG_FILE, Config, UrlHover, article::ArticleView, comment::CommentView,
-    content::ContentEvent, theme::Theme,
+    ApiClientState, CONFIG_FILE, Config, TokioRuntime, UrlHover, article::ArticleView,
+    comment::CommentView, content::ContentEvent, theme::Theme,
 };
 use futures::{StreamExt as _, TryStreamExt as _};
 use gpui::{
     App, AppContext, AsyncApp, ClickEvent, Entity, Hsla, Image, IntoElement, SharedString,
     StyleRefinement, TextAlign, Window, div, http_client::Url, prelude::*, rems,
 };
-use gpui_tokio::Tokio;
 use hacker_news_api::ItemKey;
 use log::error;
 use std::{
@@ -63,10 +62,8 @@ pub async fn comment_entities(
         })
         .collect::<Vec<_>>();
 
-    let comment_items = Tokio::spawn(app, item_stream)
-        .await
-        .inspect_err(|err| error!("Failed to spawn task to fetch comments: {err}"))
-        .unwrap_or_default();
+    let tokio_runtime = app.read_global(|runtime: &TokioRuntime, _app: &App| runtime.runtime());
+    let comment_items = tokio_runtime.spawn(item_stream).await.unwrap_or_default();
 
     comment_items
         .into_iter()
