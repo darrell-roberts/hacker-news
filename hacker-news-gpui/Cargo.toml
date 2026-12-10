@@ -50,9 +50,8 @@ anyhow.workspace = true
 chrono.workspace = true
 friendly-duration.workspace = true
 futures.workspace = true
-gpui = { git = "https://github.com/zed-industries/zed.git" }
-gpui_platform = { git = "https://github.com/zed-industries/zed.git" }
-gpui_tokio = { git = "https://github.com/zed-industries/zed.git" }
+gpui = "0.3.0"
+gpui_platform = "0.3.0"
 hacker-news-api.workspace = true
 hacker-news-config.workspace = true
 html-sanitizer.workspace = true
@@ -63,16 +62,15 @@ serde.workspace = true
 tokio.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
-gpui_linux = { git = "https://github.com/zed-industries/zed.git" }
+gpui_platform_linux = "0.3.0"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-gpui_macos = { git = "https://github.com/zed-industries/zed.git" }
-gpui_platform = {
-  git = "https://github.com/zed-industries/zed.git",
+gpui_platform_macos = {
+  version = "0.3.0",
   features = [
     "font-kit",
   ]
 }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-gpui_windows = { git = "https://github.com/zed-industries/zed.git" }
+gpui_platform_windows = "0.3.0"
