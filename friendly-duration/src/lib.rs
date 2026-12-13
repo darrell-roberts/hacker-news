@@ -23,9 +23,10 @@ pub fn parse_friendly_age(time: u64) -> Option<String> {
 }
 
 pub fn friendly_duration(duration: Duration) -> String {
-    (duration.as_secs() / 60 != 0)
-        .then(|| format!("{} min", duration.as_secs() / 60))
-        .or_else(|| (duration.as_micros() < 1000).then(|| format!("{} ms", duration.as_millis())))
-        .or_else(|| (duration.as_secs() >= 1).then(|| format!("{} secs", duration.as_secs() % 60)))
-        .unwrap_or_default()
+    match (duration.as_secs(), duration.as_millis()) {
+        (secs @ 60.., _) => format!("{} min", secs / 60),
+        (secs @ 1..=59, _) => format!("{secs} s"),
+        (0, ms @ 1..) => format!("{ms} ms"),
+        (0, 0) => format!("{} µs", duration.as_micros()),
+    }
 }
