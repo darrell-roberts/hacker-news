@@ -3,7 +3,7 @@ use crate::{ArticleSelection, common::brighten, theme::Theme};
 use gpui::{
     Action, AnyElement, App, Div, Entity, Fill, FontWeight, KeyBinding, Menu, MenuItem,
     MouseButton, OperatingSystem, OwnedMenu, OwnedMenuItem, Render, SharedString, StyleRefinement,
-    Window, actions, anchored, deferred, div, prelude::*, px, rems, solid_background,
+    Window, actions, anchored, deferred, div, prelude::*, px, rems, solid_background, svg,
 };
 use hacker_news_api::ArticleType;
 use log::info;
@@ -247,18 +247,28 @@ fn render_menu_item<'a>(
                 .flex_row()
                 .p_1()
                 .w_full()
-                .justify_between()
+                // .justify_between()
                 .gap_4()
                 .when(*checked, |this| this.font_weight(FontWeight::BOLD))
+                .when_some(action_icon(action.as_ref(), *checked), |this, bytes| {
+                    this.child(svg().data(bytes).size_4().text_color(if *checked {
+                        theme.text_increasing()
+                    } else {
+                        theme.text_color()
+                    }))
+                })
                 .child(name.to_string())
                 .when_some(keystroke, |this, keystroke| {
                     this.child(
                         div()
+                            .flex()
+                            .flex_1()
                             .text_color(gpui::Rgba {
                                 a: 0.6,
                                 ..theme.text_color()
                             })
-                            .child(keystroke),
+                            .child(keystroke)
+                            .justify_end(),
                     )
                 })
                 .cursor_pointer()
@@ -435,13 +445,13 @@ fn build_menus(
 ) -> impl IntoIterator<Item = Menu> {
     [Menu::new("☰").items([
         MenuItem::submenu(Menu::new("Topics").items([
-            MenuItem::action("🔝  Top", TopTopic).checked(TopTopic.partial_eq(selected_topic)),
-            MenuItem::action("⭐  Best", BestTopic).checked(BestTopic.partial_eq(selected_topic)),
-            MenuItem::action("🆕  New", NewTopic).checked(NewTopic.partial_eq(selected_topic)),
+            MenuItem::action("Top", TopTopic).checked(TopTopic.partial_eq(selected_topic)),
+            MenuItem::action("Best", BestTopic).checked(BestTopic.partial_eq(selected_topic)),
+            MenuItem::action("New", NewTopic).checked(NewTopic.partial_eq(selected_topic)),
             MenuItem::separator(),
-            MenuItem::action("❓  Ask", AskTopic).checked(AskTopic.partial_eq(selected_topic)),
-            MenuItem::action("📺  Show", ShowTopic).checked(ShowTopic.partial_eq(selected_topic)),
-            MenuItem::action("💼  Job", JobTopic).checked(JobTopic.partial_eq(selected_topic)),
+            MenuItem::action("Ask", AskTopic).checked(AskTopic.partial_eq(selected_topic)),
+            MenuItem::action("Show", ShowTopic).checked(ShowTopic.partial_eq(selected_topic)),
+            MenuItem::action("Job", JobTopic).checked(JobTopic.partial_eq(selected_topic)),
         ])),
         MenuItem::Separator,
         MenuItem::Submenu(
@@ -479,4 +489,26 @@ impl ArticleSelection {
             },
         ]
     }
+}
+
+/// Get the svg icon for the given action.
+fn action_icon(action: &dyn Action, checked: bool) -> Option<&'static [u8]> {
+    if checked {
+        return Some(include_bytes!("../svg/check.svg"));
+    }
+    Some(match true {
+        _ if action.partial_eq(&TopTopic) => include_bytes!("../svg/top.svg"),
+        _ if action.partial_eq(&BestTopic) => include_bytes!("../svg/best.svg"),
+        _ if action.partial_eq(&NewTopic) => include_bytes!("../svg/new.svg"),
+        _ if action.partial_eq(&ShowTopic) => include_bytes!("../svg/show.svg"),
+        _ if action.partial_eq(&JobTopic) => include_bytes!("../svg/job.svg"),
+        _ if action.partial_eq(&AskTopic) => include_bytes!("../svg/ask.svg"),
+        _ if action.partial_eq(&ArticleLimit25)
+            || action.partial_eq(&ArticleLimit50)
+            || action.partial_eq(&ArticleLimit75) =>
+        {
+            include_bytes!("../svg/articles.svg")
+        }
+        _ => return None,
+    })
 }
