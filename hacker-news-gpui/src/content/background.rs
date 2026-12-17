@@ -193,6 +193,7 @@ pub(super) fn start_background_article_list_subscription(
             subscribe_to_article_list(viewing_article_type, viewing_article_total);
 
         while let Some(event) = rx.recv().await {
+            info!("Received new event for subscription {viewing_article_type}");
             let article_ids = event.data.into_iter().collect::<Vec<_>>();
 
             let result = client

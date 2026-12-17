@@ -226,8 +226,8 @@ impl ContentView {
                             .background_task
                             .replace(start_background_article_list_subscription(cx, tx.clone()));
                         if let Some(old_task) = old_task {
-                            info!("dropping old task");
-                            drop(old_task);
+                            info!("Aborting old task");
+                            old_task.abort();
                         }
                     }
                     None => {
