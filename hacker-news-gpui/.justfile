@@ -9,10 +9,16 @@ check:
 build: check
     cargo build --release --locked --bin hacker-news-dashboard
 
-linux-debian: build
+icons:
     mkdir -p dist
     tar zxvf assets/dashboard-icons.tar.gz -C dist
+
+linux-debian: build icons
     cargo deb -p hacker-news-gpui
+
+linux-fedora: build icons
+    rm -rf ../target/generate-rpm
+    cd .. && cargo generate-rpm -p {{ file_name(justfile_directory()) }}
 
 install:
     #!/usr/bin/env fish
@@ -28,11 +34,33 @@ install:
             echo "Unsupported OS: {{ os() }}"
     end
 
-install-linux: clean-dist linux-debian
+install-linux:
+    #!/usr/bin/env fish
+    if string match -rq '^ID(_LIKE)?=.*fedora' < /etc/os-release
+        just install-fedora
+    else if string match -rq '^ID(_LIKE)?=.*(debian|ubuntu)' < /etc/os-release
+        just install-debian
+    else
+        echo "Unsupported Linux distribution"
+        exit 1
+    end
+
+install-debian: clean-dist linux-debian
     #!/usr/bin/env fish
     set -l deb (ls ../target/debian/hacker-news-dashboard*.deb)
     echo "Installing $deb"
     sudo apt reinstall "./$deb"
+
+install-fedora: clean-dist linux-fedora
+    #!/usr/bin/env fish
+    set -l rpm_file (ls ../target/generate-rpm/hacker-news-dashboard*.rpm)
+    echo "Installing $rpm_file"
+    # dnf needs "reinstall" if this exact version is already installed
+    if rpm -q (rpm -qp $rpm_file) >/dev/null
+        sudo dnf reinstall "./$rpm_file"
+    else
+        sudo dnf install "./$rpm_file"
+    end
 
 bundle-macos: clean-dist build
     mkdir -p "dist/dmg"

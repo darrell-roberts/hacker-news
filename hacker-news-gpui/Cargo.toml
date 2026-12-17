@@ -41,6 +41,22 @@ assets = [
   ],
 ]
 
+[package.metadata.generate-rpm]
+name = "hacker-news-dashboard"
+summary = "Hacker News Desktop Dashboard"
+license = "MIT"  # replace with the license in your LICENSE file
+assets = [
+  { source = "target/release/hacker-news-dashboard", dest = "/usr/bin/hacker-news-dashboard", mode = "755" },
+  { source = "assets/io.github.darrellroberts.hacker-news-dashboard.desktop", dest = "/usr/share/applications/io.github.darrellroberts.hacker-news-dashboard.desktop", mode = "644" },
+  { source = "dist/icons/hicolor/32x32/apps/io.github.darrellroberts.hacker-news-dashboard.png", dest = "/usr/share/icons/hicolor/32x32/apps/io.github.darrellroberts.hacker-news-dashboard.png", mode = "644" },
+  { source = "dist/icons/hicolor/128x128/apps/io.github.darrellroberts.hacker-news-dashboard.png", dest = "/usr/share/icons/hicolor/128x128/apps/io.github.darrellroberts.hacker-news-dashboard.png", mode = "644" },
+  { source = "dist/icons/hicolor/256x256@2/apps/io.github.darrellroberts.hacker-news-dashboard.png", dest = "/usr/share/icons/hicolor/256x256@2/apps/io.github.darrellroberts.hacker-news-dashboard.png", mode = "644" },
+  { source = "LICENSE", dest = "/usr/share/licenses/hacker-news-dashboard/LICENSE", mode = "644" },
+]
+
+[package.metadata.generate-rpm.requires]
+vulkan-loader = "*"
+
 [[bin]]
 name = "hacker-news-dashboard"
 path = "src/main.rs"
