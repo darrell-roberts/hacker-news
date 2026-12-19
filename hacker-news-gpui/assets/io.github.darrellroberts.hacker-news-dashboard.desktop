@@ -2,7 +2,7 @@
 Categories=News
 Comment=Hacker News Reader
 Exec=hacker-news-dashboard
-Icon=io.github.darrellroberts.hacker-news
+Icon=io.github.darrellroberts.hacker-news-dashboard
 Name=Hacker News Dashboard
 Terminal=false
 Type=Application
