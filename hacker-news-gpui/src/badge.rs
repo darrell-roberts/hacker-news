@@ -26,6 +26,7 @@ pub enum Location {
     #[default]
     TopRight,
     TopLeft,
+    BottomLeft,
 }
 
 impl Badge {
@@ -129,10 +130,10 @@ impl RenderOnce for Badge {
         let badge_element = div()
             .id("badge")
             .absolute()
-            .top(rems(-0.35))
             .map(|this| match self.location {
-                Location::TopRight => this.right(rems(0.5)),
-                Location::TopLeft => this.left(rems(0.5)),
+                Location::TopRight => this.right(rems(0.5)).top(rems(-0.35)),
+                Location::TopLeft => this.left(rems(0.5)).top(rems(-0.35)),
+                Location::BottomLeft => this.left(rems(0.5)).bottom_0(),
             })
             .flex()
             .items_center()

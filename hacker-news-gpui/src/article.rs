@@ -1,6 +1,6 @@
 //! Article view.
 use crate::{
-    badge::{Location, badge},
+    badge::{Badge, Location, badge},
     common::{COMMENT_IMAGE, hover_element, update_url, url_punycode},
     content::{ContentEvent, ContentView},
     rich_text::{ViewStyledText, parse_layout},
@@ -8,8 +8,9 @@ use crate::{
 };
 use friendly_duration::parse_friendly_age;
 use gpui::{
-    Animation, AnimationExt, AppContext, AsyncApp, Div, Entity, ImageSource, SharedString,
-    StyleRefinement, Window, div, green, img, prelude::*, pulsating_between, rems, rgb,
+    Animation, AnimationExt, AnyElement, AppContext, AsyncApp, Div, Entity, ImageSource,
+    SharedString, StyleRefinement, Window, bounce, deferred, div, ease_in_out, green, img,
+    prelude::*, pulsating_between, px, rems, rgb,
 };
 use hacker_news_api::{Item, ItemKey};
 use std::{rc::Rc, sync::Arc, time::Duration};
@@ -345,16 +346,31 @@ impl Render for ArticleView {
             .border_color(theme.border())
             .when(viewing_article, |this| this.bg(theme.bg_selected()))
             .when_some(self.order_change_label.as_ref(), |this, label| {
-                this.child(
+                this.child(deferred(
                     badge(label.clone())
-                        .location(Location::TopLeft)
-                        .color(if self.order_change > 0 {
+                        .location(if self.order_change.is_positive() {
+                            Location::TopLeft
+                        } else {
+                            Location::BottomLeft
+                        })
+                        .color(if self.order_change.is_positive() {
                             green().into()
                         } else {
                             rgb(0xEF4444)
                         })
-                        .ring_color(theme.surface()),
-                )
+                        .ring_color(theme.surface())
+                        .map(|this| match self.order_change {
+                            1.. => {
+                                animate_order_change(theme, |el, val| el.top(px(val * 40.)), this)
+                            }
+                            ..=-1 => animate_order_change(
+                                theme,
+                                |el, val| el.bottom(px(val * 40.)),
+                                this,
+                            ),
+                            _ => this.into_any_element(),
+                        }),
+                ))
             })
             .when_some(self.unread_count_label.as_ref(), |this, label| {
                 this.child(
@@ -366,4 +382,20 @@ impl Render for ArticleView {
             })
             .child(self.render_title(cx, theme))
     }
+}
+
+fn animate_order_change(
+    theme: Theme,
+    animator: impl Fn(Div, f32) -> Div + 'static,
+    this: Badge,
+) -> AnyElement {
+    div()
+        .text_color(theme.text_increasing())
+        .with_animation(
+            "bounce",
+            Animation::new(Duration::from_secs(1)).with_easing(bounce(ease_in_out)),
+            animator,
+        )
+        .child(this)
+        .into_any_element()
 }

@@ -245,9 +245,9 @@ fn render_menu_item<'a>(
                 .id(name.clone())
                 .flex()
                 .flex_row()
+                .items_center()
                 .p_1()
                 .w_full()
-                // .justify_between()
                 .gap_4()
                 .when(*checked, |this| this.font_weight(FontWeight::BOLD))
                 .when_some(action_icon(action.as_ref(), *checked), |this, bytes| {
