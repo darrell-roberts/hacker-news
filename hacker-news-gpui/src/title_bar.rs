@@ -153,7 +153,12 @@ impl TitleBar {
                 cx.notify();
             }))
             .hover(hover_element(theme))
-            .child(menu.name.clone())
+            .child(
+                svg()
+                    .data(include_bytes!("../svg/open-menu.svg"))
+                    .size(rems(1.0))
+                    .text_color(theme.text_color()),
+            )
             .when(is_open, |this| {
                 this.child(
                     deferred(
@@ -465,7 +470,7 @@ fn build_menus(
             ]),
         ),
         MenuItem::Separator,
-        MenuItem::action("⏻  Quit", Quit),
+        MenuItem::action("Quit", Quit),
     ])]
 }
 
@@ -509,6 +514,7 @@ fn action_icon(action: &dyn Action, checked: bool) -> Option<&'static [u8]> {
         {
             include_bytes!("../svg/articles.svg")
         }
+        _ if action.partial_eq(&Quit) => include_bytes!("../svg/power.svg"),
         _ => return None,
     })
 }
