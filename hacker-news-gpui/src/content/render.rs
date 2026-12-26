@@ -106,6 +106,7 @@ impl Render for ContentView {
                     .flex_1()
                     .mr_1()
                     .min_w_0()
+                    .p_1()
                     .child(
                         Pane::new(
                             "comments",
