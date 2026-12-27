@@ -1,16 +1,16 @@
 //! Article view.
 use crate::{
     badge::{Badge, Location, badge},
-    common::{COMMENT_IMAGE, hover_element, update_url, url_punycode},
+    common::{hover_element, update_url, url_punycode},
     content::{ContentEvent, ContentView},
     rich_text::{ViewStyledText, parse_layout},
     theme::Theme,
 };
 use friendly_duration::parse_friendly_age;
 use gpui::{
-    Animation, AnimationExt, AnyElement, AppContext, AsyncApp, Div, Entity, ImageSource,
-    SharedString, StyleRefinement, Window, bounce, deferred, div, ease_in_out, green, img,
-    prelude::*, pulsating_between, px, rems, rgb,
+    Animation, AnimationExt, AnyElement, AppContext, AsyncApp, Div, Entity, SharedString,
+    StyleRefinement, Window, bounce, deferred, div, ease_in_out, green, prelude::*,
+    pulsating_between, px, rems, rgb, svg,
 };
 use hacker_news_api::{Item, ItemKey};
 use std::{rc::Rc, sync::Arc, time::Duration};
@@ -31,8 +31,6 @@ pub struct ArticleView {
     order_change: i64,
     /// The age of the article, formatted as a string.
     pub age: SharedString,
-    /// The image source for the comment icon.
-    comment_image: ImageSource,
     /// The IDs of the comments for this article.
     pub comment_ids: Arc<Vec<ItemKey>>,
     /// The entity representing the content view associated with this article.
@@ -78,7 +76,6 @@ impl ArticleView {
             order_change_label: None,
             order_change: 0,
             age: parse_friendly_age(item.time).unwrap_or_default().into(),
-            comment_image: ImageSource::Image(Arc::clone(&COMMENT_IMAGE)),
             comment_ids: Arc::new(item.kids),
             content_entity,
             loading_comments: false,
@@ -109,6 +106,7 @@ impl ArticleView {
     /// Returns a [`gpui::Stateful<gpui::Div>`] containing the rendered comments cell.
     fn render_comments_cell(
         &self,
+        theme: Theme,
         hover_element: impl Fn(StyleRefinement) -> StyleRefinement,
         article_entity: Entity<ArticleView>,
         div: gpui::Stateful<gpui::Div>,
@@ -119,6 +117,7 @@ impl ArticleView {
             .rounded_md()
             .on_click(self.fetch_comments_call_back(article_entity))
             .hover(hover_element)
+            .active(|style| style.opacity(0.8))
             .flex_row()
             .child(
                 gpui::div()
@@ -126,20 +125,26 @@ impl ArticleView {
                     .px(rems(0.1))
                     .child(comments.clone()),
             )
-            .child(gpui::div().child(img(self.comment_image.clone())).when(
-                self.loading_comments,
-                |this| {
-                    gpui::div().child(
-                        this.with_animation(
-                            "comment-loading",
-                            Animation::new(Duration::from_secs(1))
-                                .repeat()
-                                .with_easing(pulsating_between(0.1, 0.8)),
-                            |label, delta| label.opacity(delta),
-                        ),
+            .child(
+                gpui::div()
+                    .child(
+                        svg()
+                            .data(include_bytes!("../svg/comment-bubble.svg"))
+                            .size(rems(1.0))
+                            .text_color(theme.comment_bubble()),
                     )
-                },
-            ))
+                    .when(self.loading_comments, |this| {
+                        gpui::div().child(
+                            this.with_animation(
+                                "comment-loading",
+                                Animation::new(Duration::from_secs(1))
+                                    .repeat()
+                                    .with_easing(pulsating_between(0.1, 0.8)),
+                                |label, delta| label.opacity(delta),
+                            ),
+                        )
+                    }),
+            )
     }
 
     fn fetch_comments_call_back(
@@ -247,7 +252,7 @@ impl ArticleView {
     fn render_title(&mut self, cx: &mut Context<'_, Self>, theme: Theme) -> Div {
         let comments_col = div().id("comments").map(|this| {
             if let Some(comments) = self.comment_count.as_ref() {
-                self.render_comments_cell(hover_element(theme), cx.entity(), this, comments)
+                self.render_comments_cell(theme, hover_element(theme), cx.entity(), this, comments)
                     .into_any()
             } else if self.article_text.is_some() {
                 // The article has a body but no comments. In place of the comment count

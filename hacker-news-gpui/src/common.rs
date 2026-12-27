@@ -5,23 +5,12 @@ use crate::{
 };
 use futures::{StreamExt as _, TryStreamExt as _};
 use gpui::{
-    App, AppContext, AsyncApp, ClickEvent, Div, Entity, Hsla, Image, SharedString, StyleRefinement,
+    App, AppContext, AsyncApp, ClickEvent, Div, Entity, Hsla, SharedString, StyleRefinement,
     Window, div, http_client::Url, prelude::*, rems, rgb, svg,
 };
 use hacker_news_api::ItemKey;
 use log::error;
-use std::{
-    borrow::Cow,
-    sync::{Arc, LazyLock},
-};
-
-/// An embedded SVG comment image.
-pub static COMMENT_IMAGE: LazyLock<Arc<Image>> = LazyLock::new(|| {
-    Arc::new(Image::from_bytes(
-        gpui::ImageFormat::Svg,
-        include_bytes!("../assets/comment.svg").into(),
-    ))
-});
+use std::borrow::Cow;
 
 /// Create comment entities by fetching the remote comments and
 /// creating a comment entity for each.

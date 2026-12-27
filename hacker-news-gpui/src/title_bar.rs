@@ -381,11 +381,12 @@ impl Render for TitleBar {
                         .when(window.window_controls().minimize, |this| {
                             this.child(
                                 /* minimize button */
-                                window_control(button_hover).child("−").id("min").on_click(
-                                    |_, window, _cx| {
+                                window_control(button_hover)
+                                    .child(svg_icon(theme, include_bytes!("../svg/minimize.svg")))
+                                    .id("min")
+                                    .on_click(|_, window, _cx| {
                                         window.minimize_window();
-                                    },
-                                ),
+                                    }),
                             )
                         })
                         .when(window.window_controls().maximize, |this| {
@@ -393,7 +394,7 @@ impl Render for TitleBar {
                                 /* maximize button */
                                 window_control(button_hover)
                                     .child(if window.is_maximized() {
-                                        svg_icon(theme, include_bytes!("../svg/minimize.svg"))
+                                        svg_icon(theme, include_bytes!("../svg/restore.svg"))
                                     } else {
                                         svg_icon(theme, include_bytes!("../svg/maximize.svg"))
                                     })
@@ -508,6 +509,7 @@ fn action_icon(action: &dyn Action, checked: bool) -> Option<&'static [u8]> {
     if checked {
         return Some(include_bytes!("../svg/check.svg"));
     }
+
     Some(match true {
         _ if action.partial_eq(&TopTopic) => include_bytes!("../svg/top.svg"),
         _ if action.partial_eq(&BestTopic) => include_bytes!("../svg/best.svg"),

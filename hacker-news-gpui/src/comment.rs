@@ -2,15 +2,15 @@
 use crate::{
     DefaultFonts,
     article::ArticleView,
-    common::{COMMENT_IMAGE, comment_close_bar, comment_entities, hover_element, update_url},
+    common::{comment_close_bar, comment_entities, hover_element, update_url},
     rich_text::{ParsedStyledText, TextLayout, parse_layout, rich_text_runs, url_ranges},
     theme::Theme,
 };
 use friendly_duration::parse_friendly_age;
 use gpui::{
-    Animation, AnimationExt as _, AsyncApp, Div, Entity, ImageSource, InteractiveElement,
-    InteractiveText, SharedString, Stateful, StatefulInteractiveElement, StyleRefinement,
-    StyledText, Window, div, img, prelude::*, pulsating_between, rems,
+    Animation, AnimationExt as _, AsyncApp, Div, Entity, InteractiveElement, InteractiveText,
+    SharedString, Stateful, StatefulInteractiveElement, StyleRefinement, StyledText, Window, div,
+    prelude::*, pulsating_between, rems, svg,
 };
 use hacker_news_api::{Item, ItemKey};
 use std::{sync::Arc, time::Duration};
@@ -25,8 +25,6 @@ pub struct CommentView {
     children: Vec<Entity<CommentView>>,
     /// The ids of child comments.
     comment_child_ids: Arc<Vec<ItemKey>>,
-    /// The image source for the comment icon.
-    comment_image: ImageSource,
     /// The number of comments on the comment, if available.
     comment_count: SharedString,
     /// Whether the comments are currently loading.
@@ -68,7 +66,6 @@ impl CommentView {
             children: Vec::new(),
             comment_count: format!("{}", item.kids.len()).into(),
             comment_child_ids: Arc::new(item.kids),
-            comment_image: ImageSource::Image(Arc::clone(&COMMENT_IMAGE)),
             loading_comments: false,
             article_entity,
             text_layout: layout,
@@ -172,7 +169,7 @@ impl CommentView {
             )
             .child(self.age.clone())
             .when(!self.comment_child_ids.is_empty(), |this| {
-                this.child(self.render_child_comments(cx, hover_element(theme)))
+                this.child(self.render_child_comments(theme, cx, hover_element(theme)))
             })
     }
 
@@ -189,6 +186,7 @@ impl CommentView {
     /// Returns a `gpui::Div` element containing the child comments UI.
     fn render_child_comments(
         &self,
+        theme: Theme,
         cx: &Context<Self>,
         hover: impl Fn(StyleRefinement) -> StyleRefinement,
     ) -> Stateful<Div> {
@@ -198,9 +196,11 @@ impl CommentView {
 
         div()
             .id("child-comments")
+            .gap_1()
             .cursor_pointer()
             .rounded_md()
             .hover(hover)
+            .active(|style| style.opacity(0.8))
             .on_click(move |_event, _window, app| {
                 comment_entity.update(app, |this, cx| {
                     this.loading_comments = true;
@@ -225,20 +225,26 @@ impl CommentView {
             .flex()
             .flex_row()
             .child(self.comment_count.clone())
-            .child(div().child(img(self.comment_image.clone())).when(
-                self.loading_comments,
-                |this| {
-                    div().child(
-                        this.with_animation(
-                            "comment-loading",
-                            Animation::new(Duration::from_secs(1))
-                                .repeat()
-                                .with_easing(pulsating_between(0.1, 0.8)),
-                            |label, delta| label.opacity(delta),
-                        ),
+            .child(
+                div()
+                    .child(
+                        svg()
+                            .data(include_bytes!("../svg/comment-bubble.svg"))
+                            .size(rems(1.0))
+                            .text_color(theme.comment_bubble()),
                     )
-                },
-            ))
+                    .when(self.loading_comments, |this| {
+                        div().child(
+                            this.with_animation(
+                                "comment-loading",
+                                Animation::new(Duration::from_secs(1))
+                                    .repeat()
+                                    .with_easing(pulsating_between(0.1, 0.8)),
+                                |label, delta| label.opacity(delta),
+                            ),
+                        )
+                    }),
+            )
     }
 }
 

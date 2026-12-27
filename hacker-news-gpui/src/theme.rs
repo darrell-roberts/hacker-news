@@ -1,5 +1,5 @@
 //! Simple themes
-use gpui::{Global, WindowAppearance, rgb};
+use gpui::{WindowAppearance, rgb};
 
 mod light {
     pub const TEXT_COLOR: u32 = 0x444444;
@@ -16,6 +16,7 @@ mod light {
     pub const TITLE_BAR_BG: u32 = 0xcccccc;
     pub const POPOVER_BG: u32 = 0xffffff;
     pub const SELECTED: u32 = 0xcfe3fb;
+    pub const COMMENT_BUBBLE: u32 = 0x336680;
 }
 
 mod dark {
@@ -33,6 +34,7 @@ mod dark {
     pub const TITLE_BAR_BG: u32 = 0x262626;
     pub const POPOVER_BG: u32 = 0x808080;
     pub const SELECTED: u32 = 0x323232;
+    pub const COMMENT_BUBBLE: u32 = 0xcc6699;
 }
 
 #[derive(Debug, Copy, Clone)]
@@ -139,9 +141,16 @@ impl Theme {
             Theme::Light => light::TEXT_HOVER,
         })
     }
+
+    pub fn comment_bubble(&self) -> gpui::Rgba {
+        rgb(match self {
+            Theme::Dark => dark::COMMENT_BUBBLE,
+            Theme::Light => light::COMMENT_BUBBLE,
+        })
+    }
 }
 
-impl Global for Theme {}
+// impl Global for Theme {}
 
 impl From<WindowAppearance> for Theme {
     fn from(appearance: WindowAppearance) -> Self {
