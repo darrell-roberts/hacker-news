@@ -118,12 +118,13 @@ impl TitleBar {
         window: &Window,
         cx: &gpui::Context<Self>,
         theme: Theme,
+        hover: &impl Fn(StyleRefinement) -> StyleRefinement,
     ) -> impl gpui::IntoElement {
         match cx.get_menus() {
             Some(menus) => div().flex().flex_row().gap_2().children(
                 menus
                     .iter()
-                    .map(|menu| self.menu_button(cx, window, theme, menu)),
+                    .map(|menu| self.menu_button(cx, window, theme, menu, hover)),
             ),
             None => div(),
         }
@@ -135,6 +136,7 @@ impl TitleBar {
         window: &Window,
         theme: Theme,
         menu: &OwnedMenu,
+        hover: &impl Fn(StyleRefinement) -> StyleRefinement,
     ) -> impl IntoElement {
         let menu_name = menu.name.clone();
         let is_open = self
@@ -148,11 +150,13 @@ impl TitleBar {
             .id(menu.name.clone())
             .cursor_pointer()
             .p_1()
+            .gap_1()
             .on_click(cx.listener(move |title_bar, _, _window, cx| {
                 title_bar.opened_menu = Some(menu_name.clone());
                 cx.notify();
             }))
-            .hover(hover_element(theme))
+            .hover(hover)
+            .rounded_md()
             .child(
                 svg()
                     .data(include_bytes!("../svg/open-menu.svg"))
@@ -354,7 +358,7 @@ impl Render for TitleBar {
             .justify_between()
             .text_size(rems(1.0))
             .when(!is_macos, |this| {
-                this.child(self.render_menus(window, cx, theme))
+                this.child(self.render_menus(window, cx, theme, &button_hover))
             })
             .child(
                 div()
