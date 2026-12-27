@@ -153,6 +153,7 @@ impl CommentView {
             .italic()
             .gap_1()
             .border_t_1()
+            .items_center()
             .p_1()
             .border_color(theme.border())
             .text_size(rems(0.75))
@@ -199,7 +200,8 @@ impl CommentView {
             .gap_1()
             .cursor_pointer()
             .rounded_md()
-            .hover(hover)
+            .hover(|style| hover(style).bg(theme.comment_border()))
+            .p_1()
             .active(|style| style.opacity(0.8))
             .on_click(move |_event, _window, app| {
                 comment_entity.update(app, |this, cx| {
