@@ -32,7 +32,7 @@ mod dark {
     pub const DIVIDER: u32 = 0x4f4f4f;
     pub const TITLE_BAR_BG: u32 = 0x262626;
     pub const POPOVER_BG: u32 = 0x808080;
-    pub const SELECTED: u32 = 0x264f78;
+    pub const SELECTED: u32 = 0x323232;
 }
 
 #[derive(Debug, Copy, Clone)]

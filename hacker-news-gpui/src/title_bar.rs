@@ -3,7 +3,7 @@ use crate::{ArticleSelection, common::brighten, theme::Theme};
 use gpui::{
     Action, AnyElement, App, Div, Entity, Fill, FontWeight, KeyBinding, Menu, MenuItem,
     MouseButton, OperatingSystem, OwnedMenu, OwnedMenuItem, Render, SharedString, StyleRefinement,
-    Window, actions, anchored, deferred, div, prelude::*, px, rems, solid_background, svg,
+    Svg, Window, actions, anchored, deferred, div, prelude::*, px, rems, solid_background, svg,
 };
 use hacker_news_api::ArticleType;
 use log::info;
@@ -392,7 +392,11 @@ impl Render for TitleBar {
                             this.child(
                                 /* maximize button */
                                 window_control(button_hover)
-                                    .child(if window.is_maximized() { "❐" } else { "□" })
+                                    .child(if window.is_maximized() {
+                                        svg_icon(theme, include_bytes!("../svg/minimize.svg"))
+                                    } else {
+                                        svg_icon(theme, include_bytes!("../svg/maximize.svg"))
+                                    })
                                     .id("max")
                                     .on_click(|_, window, _| {
                                         window.zoom_window();
@@ -402,7 +406,7 @@ impl Render for TitleBar {
                         .child(
                             /* close button */
                             window_control(button_hover)
-                                .child("✕")
+                                .child(svg_icon(theme, include_bytes!("../svg/close.svg")))
                                 .id("close")
                                 .on_click(|_, _, cx| cx.quit()),
                         ),
@@ -419,6 +423,9 @@ fn window_control(hover: impl Fn(StyleRefinement) -> StyleRefinement) -> Div {
         .cursor_pointer()
         .text_align(gpui::TextAlign::Center)
         .hover(hover)
+        .flex()
+        .justify_center()
+        .items_center()
 }
 
 fn hover_element(theme: Theme) -> impl Fn(StyleRefinement) -> StyleRefinement {
@@ -517,4 +524,11 @@ fn action_icon(action: &dyn Action, checked: bool) -> Option<&'static [u8]> {
         _ if action.partial_eq(&Quit) => include_bytes!("../svg/power.svg"),
         _ => return None,
     })
+}
+
+fn svg_icon(theme: Theme, bytes: &[u8]) -> Svg {
+    svg()
+        .data(bytes)
+        .size(rems(1.0))
+        .text_color(theme.text_color())
 }

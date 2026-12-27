@@ -5,8 +5,8 @@ use crate::{
 };
 use futures::{StreamExt as _, TryStreamExt as _};
 use gpui::{
-    App, AppContext, AsyncApp, ClickEvent, Entity, Hsla, Image, IntoElement, SharedString,
-    StyleRefinement, TextAlign, Window, div, http_client::Url, prelude::*, rems,
+    App, AppContext, AsyncApp, ClickEvent, Div, Entity, Hsla, Image, SharedString, StyleRefinement,
+    Window, div, http_client::Url, prelude::*, rems, rgb, svg,
 };
 use hacker_news_api::ItemKey;
 use log::error;
@@ -130,26 +130,35 @@ pub fn brighten(color: Hsla, amount: f32) -> Hsla {
 pub fn comment_close_bar(
     theme: Theme,
     click_handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-) -> impl IntoElement {
+) -> Div {
     div()
         .flex()
         .flex_row()
+        .flex_1()
+        .justify_end()
         .rounded_tl_md()
         .bg(theme.comment_border())
         .child(
             div()
+                .flex()
                 .m_1()
-                .w(rems(1.5))
-                .text_size(rems(0.75))
+                .w(rems(1.2))
                 .rounded_full()
                 .border_x_1()
                 .border_color(theme.comment_border())
-                .text_align(TextAlign::Center)
                 .cursor_pointer()
+                .justify_center()
+                .items_center()
+                .bg(rgb(0x5e5c64))
                 .hover(|style| style.bg(brighten(theme.comment_border().into(), 0.2)))
                 .id("close-comments")
                 .on_click(click_handler)
-                .child("✕"),
+                .child(
+                    svg()
+                        .data(include_bytes!("../svg/close.svg"))
+                        .size(rems(1.0))
+                        .text_color(theme.text_color()),
+                ),
         )
         .child("")
 }
