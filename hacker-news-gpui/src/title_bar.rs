@@ -1,5 +1,5 @@
 //! Title bar.
-use crate::{ArticleSelection, common::brighten, theme::Theme};
+use crate::{ArticleSelection, Config, common::brighten, theme::Theme};
 use gpui::{
     Action, AnyElement, App, Div, Entity, Fill, FontWeight, KeyBinding, Menu, MenuItem,
     MouseButton, OperatingSystem, OwnedMenu, OwnedMenuItem, Render, SharedString, StyleRefinement,
@@ -37,60 +37,60 @@ impl TitleBar {
         // Add menu action handlers.
         app.on_action(quit);
         app.on_action(|_: &TopTopic, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_type = ArticleType::Top;
+            app.update_global(|state: &mut Config, _cx| {
+                state.selection.viewing_article_type = ArticleType::Top;
             });
             update_menus(app);
         });
         app.on_action(|_: &BestTopic, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_type = ArticleType::Best;
+            app.update_global(|state: &mut Config, _cx| {
+                state.selection.viewing_article_type = ArticleType::Best;
             });
             update_menus(app);
         });
         app.on_action(|_: &NewTopic, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_type = ArticleType::New;
+            app.update_global(|state: &mut Config, _cx| {
+                state.selection.viewing_article_type = ArticleType::New;
             });
             update_menus(app);
         });
         app.on_action(|_: &AskTopic, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_type = ArticleType::Ask;
+            app.update_global(|state: &mut Config, _cx| {
+                state.selection.viewing_article_type = ArticleType::Ask;
             });
             update_menus(app);
         });
         app.on_action(|_: &ShowTopic, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_type = ArticleType::Show;
+            app.update_global(|state: &mut Config, _cx| {
+                state.selection.viewing_article_type = ArticleType::Show;
             });
             update_menus(app);
         });
         app.on_action(|_: &JobTopic, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_type = ArticleType::Job;
+            app.update_global(|state: &mut Config, _cx| {
+                state.selection.viewing_article_type = ArticleType::Job;
             });
             update_menus(app);
         });
 
         // Limits
         app.on_action(|_: &ArticleLimit25, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_total = 25;
+            app.update_global(|state: &mut Config, _cx| {
+                state.selection.viewing_article_total = 25;
             });
             update_menus(app);
         });
 
         app.on_action(|_: &ArticleLimit50, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_total = 50;
+            app.update_global(|state: &mut Config, _cx| {
+                state.selection.viewing_article_total = 50;
             });
             update_menus(app);
         });
 
         app.on_action(|_: &ArticleLimit75, app| {
-            app.update_global(|state: &mut ArticleSelection, _cx| {
-                state.viewing_article_total = 75;
+            app.update_global(|state: &mut Config, _cx| {
+                state.selection.viewing_article_total = 75;
             });
             update_menus(app);
         });
@@ -105,7 +105,7 @@ impl TitleBar {
         ]);
 
         // Add menu items
-        app.set_menus(build_menus(&TopTopic, &ArticleLimit50));
+        update_menus(app);
 
         app.new(|_cx| Self {
             opened_menu: None,
@@ -451,7 +451,7 @@ fn quit(_: &Quit, cx: &mut App) {
 // After updating the article selection state rebuild the main menu and
 // set checked selection for actions.
 fn update_menus(app: &mut App) {
-    let state = app.global::<ArticleSelection>();
+    let state = app.global::<Config>().selection;
     let [selected_topic, selected_limit] = state.as_menu_actions();
     app.set_menus(build_menus(selected_topic, selected_limit));
 }

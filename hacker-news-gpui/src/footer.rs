@@ -1,6 +1,6 @@
 //! The footer view.
 use crate::{
-    ArticleSelection, DefaultFonts, UrlHover,
+    ArticleSelection, Config, DefaultFonts, UrlHover,
     content::{ContentEvent, ContentView},
 };
 use chrono::Local;
@@ -65,7 +65,7 @@ impl FooterView {
                 &content_entity,
                 |footer: &mut FooterView, _content_entity, event, cx| match event {
                     ContentEvent::TotalArticles(n) => {
-                        let article_selection = cx.global::<ArticleSelection>();
+                        let article_selection = cx.global::<Config>().selection;
                         footer.status_line = format!(
                             "Topic {}, updated {}, total {n}",
                             article_selection.viewing_article_type.as_str(),

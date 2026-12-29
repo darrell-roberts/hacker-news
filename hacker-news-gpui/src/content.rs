@@ -1,6 +1,6 @@
 //! Main content view
 use crate::{
-    ArticleSelection, article::ArticleView, article_body::ArticleBodyView, comment::CommentView,
+    Config, article::ArticleView, article_body::ArticleBodyView, comment::CommentView,
     common::comment_entities, scrollbar::Scrollbar,
 };
 use background::{
@@ -149,7 +149,7 @@ impl ContentView {
                     }
                 }
                 ContentEvent::Terminated(terminated_category) => {
-                    let current_category = cx.global::<ArticleSelection>().viewing_article_type;
+                    let current_category = cx.global::<Config>().selection.viewing_article_type;
                     info!("Terminated: {terminated_category} current: {current_category}");
                     if terminated_category == &current_category {
                         // We need to restart.
@@ -208,8 +208,8 @@ impl ContentView {
 
             let list_state = ListState::new(0, gpui::ListAlignment::Top, px(5.0));
 
-            cx.observe_global::<ArticleSelection>(move |content_view, cx| {
-                let selection = *cx.global::<ArticleSelection>();
+            cx.observe_global::<Config>(move |content_view, cx| {
+                let selection = cx.global::<Config>().selection;
                 // Reset ranks when we change selection.
                 content_view.ranking_map.clear();
                 // Remove viewing article body.

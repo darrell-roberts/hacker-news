@@ -1,6 +1,6 @@
 //! Background tasks.
 use super::{ContentEvent, ContentView};
-use crate::{ApiClientState, ArticleSelection, TokioRuntime, article::ArticleView};
+use crate::{ApiClientState, ArticleSelection, Config, TokioRuntime, article::ArticleView};
 use futures::{SinkExt, StreamExt, TryStreamExt as _, channel};
 use gpui::{App, AppContext, AsyncApp, Context, Entity};
 use hacker_news_api::{ArticleType, Item, subscribe_to_article_list};
@@ -181,7 +181,7 @@ pub(super) fn start_background_article_list_subscription(
     let ArticleSelection {
         viewing_article_type,
         viewing_article_total,
-    } = app.read_global(|selection: &ArticleSelection, _app| *selection);
+    } = app.global::<Config>().selection;
 
     info!("Starting background task for category {viewing_article_type} {viewing_article_total}");
 

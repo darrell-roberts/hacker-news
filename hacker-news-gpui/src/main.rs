@@ -45,7 +45,7 @@ impl Deref for ApiClientState {
 
 impl Global for ApiClientState {}
 
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, Serialize, Deserialize)]
 /// The current selection for article category and total
 pub struct ArticleSelection {
     /// Article category.
@@ -54,7 +54,16 @@ pub struct ArticleSelection {
     pub viewing_article_total: usize,
 }
 
-impl Global for ArticleSelection {}
+impl Default for ArticleSelection {
+    fn default() -> Self {
+        Self {
+            viewing_article_type: Default::default(),
+            viewing_article_total: 25,
+        }
+    }
+}
+
+// impl Global for ArticleSelection {}
 
 /// Global state of url hover.
 pub struct UrlHover(pub Option<SharedString>);
@@ -64,6 +73,7 @@ impl Global for UrlHover {}
 #[derive(Serialize, Deserialize, Clone, Copy)]
 pub struct Config {
     font_size: f32,
+    selection: ArticleSelection,
 }
 
 impl Global for Config {}
@@ -119,13 +129,12 @@ fn main() -> anyhow::Result<()> {
     application().run(move |app| {
         app.set_global(tokio_runtime);
         app.set_global(ApiClientState(client));
-        app.set_global(ArticleSelection {
-            viewing_article_type: ArticleType::Top,
-            viewing_article_total: 50,
-        });
         app.set_global(UrlHover(None));
         app.set_global(default_system_fonts(config.as_ref()));
-        app.set_global(config.unwrap_or(Config { font_size: 12.0 }));
+        app.set_global(config.unwrap_or(Config {
+            font_size: 12.0,
+            selection: Default::default(),
+        }));
         app.activate(true);
 
         app.on_window_closed(|app, _window_id| {
