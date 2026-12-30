@@ -6,7 +6,7 @@ use crate::{
 use futures::{StreamExt as _, TryStreamExt as _};
 use gpui::{
     App, AppContext, AsyncApp, ClickEvent, Div, Entity, Hsla, SharedString, StyleRefinement,
-    Window, div, http_client::Url, prelude::*, rems, rgb, svg,
+    Window, div, http_client::Url, prelude::*, rems, svg,
 };
 use hacker_news_api::ItemKey;
 use log::error;
@@ -138,8 +138,8 @@ pub fn comment_close_bar(
                 .cursor_pointer()
                 .justify_center()
                 .items_center()
-                .bg(rgb(0x5e5c64))
-                .hover(|style| style.bg(brighten(theme.comment_border().into(), 0.2)))
+                .bg(theme.button())
+                .hover(|style| style.bg(brighten(theme.button().into(), 0.2)))
                 .id("close-comments")
                 .on_click(click_handler)
                 .child(

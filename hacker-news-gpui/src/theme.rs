@@ -17,6 +17,7 @@ mod light {
     pub const POPOVER_BG: u32 = 0xffffff;
     pub const SELECTED: u32 = 0xcfe3fb;
     pub const COMMENT_BUBBLE: u32 = 0x336680;
+    pub const BUTTON: u32 = 0xb3e6ff;
 }
 
 mod dark {
@@ -35,6 +36,7 @@ mod dark {
     pub const POPOVER_BG: u32 = 0x808080;
     pub const SELECTED: u32 = 0x323232;
     pub const COMMENT_BUBBLE: u32 = 0xcc6699;
+    pub const BUTTON: u32 = 0x1d3a49;
 }
 
 #[derive(Debug, Copy, Clone)]
@@ -146,6 +148,13 @@ impl Theme {
         rgb(match self {
             Theme::Dark => dark::COMMENT_BUBBLE,
             Theme::Light => light::COMMENT_BUBBLE,
+        })
+    }
+
+    pub fn button(&self) -> gpui::Rgba {
+        rgb(match self {
+            Theme::Dark => dark::BUTTON,
+            Theme::Light => light::BUTTON,
         })
     }
 }

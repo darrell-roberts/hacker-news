@@ -123,7 +123,7 @@ impl ArticleView {
             .cursor_pointer()
             .rounded_md()
             .on_click(self.fetch_comments_call_back(article_entity))
-            .hover(|style| hover_element(style).bg(theme.comment_border()))
+            .hover(|style| hover_element(style).bg(theme.button()))
             .active(|style| style.opacity(0.8))
             .flex_row()
             .p_1()
@@ -339,6 +339,7 @@ impl ArticleView {
                     .flex_row()
                     .items_center()
                     .pl_1()
+                    .pb_1()
                     .italic()
                     .text_size(rems(0.75))
                     .child(self.author.clone())
@@ -429,15 +430,22 @@ fn animate_order_change(
 }
 
 fn is_ai_slop(text: &str) -> bool {
-    text.split_whitespace()
-        .any(|word| match word.trim_suffix('\"').trim_suffix('\'') {
+    text.split_whitespace().any(|word| {
+        match word
+            .trim_suffix('\"')
+            .trim_suffix('\'')
+            .trim_suffix('?')
+            .trim_suffix('.')
+            .trim_suffix(',')
+            .trim_suffix(':')
+        {
             "AI" | "Claude" | "Anthropic" | "DeepSeek" | "Gemini" | "Mistral" | "OpenRouter" => {
                 true
             }
             w if w.starts_with("LLM") || w.starts_with("Model") || w.starts_with("Qwen") => true,
             _ => false,
-        })
-        || text.contains("vibe code")
+        }
+    }) || text.contains("vibe code")
         || text.contains("language model")
 }
 
