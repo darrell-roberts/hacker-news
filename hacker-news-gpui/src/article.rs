@@ -9,7 +9,7 @@ use crate::{
 use friendly_duration::parse_friendly_age;
 use gpui::{
     Animation, AnimationExt, AnyElement, AppContext, AsyncApp, Div, Entity, Image, ImageFormat,
-    SharedString, StyleRefinement, Window, bounce, deferred, div, ease_in_out, green, img,
+    Img, SharedString, StyleRefinement, Window, bounce, deferred, div, ease_in_out, green, img,
     prelude::*, pulsating_between, px, rems, rgb, svg,
 };
 use hacker_news_api::{Item, ItemKey};
@@ -18,6 +18,24 @@ use std::{
     sync::{Arc, LazyLock},
     time::Duration,
 };
+
+/// Icon to show before title.
+enum TitleIcon {
+    /// AI topic
+    AI,
+    /// Rust topic
+    Rust,
+}
+
+impl TitleIcon {
+    fn image(&self) -> Img {
+        match self {
+            TitleIcon::AI => img(AI_ROBOT.clone()),
+            TitleIcon::Rust => img(RUST.clone()),
+        }
+        .size(rems(1.0))
+    }
+}
 
 // An article view is rendered for each article item.
 pub struct ArticleView {
@@ -49,8 +67,8 @@ pub struct ArticleView {
     pub article_text: Option<Rc<ViewStyledText>>,
     /// Unread comment count while idling.
     unread_count: usize,
-    /// Is this AI slop topic.
-    ai_slop: bool,
+    /// Title icon
+    title_icon: Option<TitleIcon>,
 }
 
 impl ArticleView {
@@ -71,7 +89,7 @@ impl ArticleView {
         item: Item,
     ) -> Entity<Self> {
         app.new(|_cx| Self {
-            ai_slop: item.title.as_deref().map(is_ai_slop).unwrap_or(false),
+            title_icon: item.title.as_deref().and_then(maybe_icon),
             title: item.title.unwrap_or_default().into(),
             author: format!("by {}", item.by.clone()).into(),
             comment_count: item
@@ -303,12 +321,8 @@ impl ArticleView {
                             .w_full()
                             .gap_1()
                             .items_center()
-                            .when(self.ai_slop, |this| {
-                                this.child(
-                                    div()
-                                        .flex_none()
-                                        .child(img(AI_ROBOT.clone()).size(rems(1.0))),
-                                )
+                            .when_some(self.title_icon.as_ref(), |this, icon| {
+                                this.child(div().flex_none().child(icon.image()))
                             })
                             .child(div().flex_1().min_w_0().child(self.title.clone())),
                     )
@@ -429,24 +443,33 @@ fn animate_order_change(
         .into_any_element()
 }
 
+fn sanitize_word(word: &str) -> &str {
+    word.trim_suffix('\"')
+        .trim_suffix('\'')
+        .trim_suffix('?')
+        .trim_suffix('.')
+        .trim_suffix(',')
+        .trim_suffix(':')
+}
+
 fn is_ai_slop(text: &str) -> bool {
-    text.split_whitespace().any(|word| {
-        match word
-            .trim_suffix('\"')
-            .trim_suffix('\'')
-            .trim_suffix('?')
-            .trim_suffix('.')
-            .trim_suffix(',')
-            .trim_suffix(':')
-        {
+    text.split_whitespace()
+        .any(|word| match sanitize_word(word) {
             "AI" | "Claude" | "Anthropic" | "DeepSeek" | "Gemini" | "Mistral" | "OpenRouter" => {
                 true
             }
             w if w.starts_with("LLM") || w.starts_with("Model") || w.starts_with("Qwen") => true,
             _ => false,
-        }
-    }) || text.contains("vibe code")
+        })
+        || text.contains("vibe code")
         || text.contains("language model")
+}
+
+fn is_rust(text: &str) -> bool {
+    text.split_whitespace().any(|word| {
+        let word = sanitize_word(word);
+        word.starts_with("Rust")
+    })
 }
 
 static AI_ROBOT: LazyLock<Arc<Image>> = LazyLock::new(|| {
@@ -455,3 +478,20 @@ static AI_ROBOT: LazyLock<Arc<Image>> = LazyLock::new(|| {
         include_bytes!("../svg/robot.svg").to_vec(),
     ))
 });
+
+static RUST: LazyLock<Arc<Image>> = LazyLock::new(|| {
+    Arc::new(Image::from_bytes(
+        ImageFormat::Png,
+        include_bytes!("../../assets/rust-logo-32x32.png").to_vec(),
+    ))
+});
+
+fn maybe_icon(text: &str) -> Option<TitleIcon> {
+    if is_ai_slop(text) {
+        Some(TitleIcon::AI)
+    } else if is_rust(text) {
+        Some(TitleIcon::Rust)
+    } else {
+        None
+    }
+}
