@@ -452,20 +452,54 @@ fn sanitize_word(word: &str) -> &str {
         .trim_suffix(':')
 }
 
-fn is_ai_slop(text: &str) -> bool {
+const AI_WORDS: &[&str] = &[
+    "AI",
+    "GPT",
+    "Gemini",
+    "Llama",
+    "Sonnet",
+    "Claude",
+    "Anthropic",
+    "DeepSeek",
+    "Gemini",
+    "Mistral",
+    "OpenRouter",
+    "Kimi",
+    "ChatGPT",
+    "ARTEX",
+    "Inference",
+    "Grok",
+    "Codex",
+    "Opus",
+    "Gemma",
+    "Muse",
+    "MiMo",
+    "Nemotron",
+    "Fable",
+    "GLM",
+    "Ergo",
+    "Neon",
+    "Qwen",
+    "MiniMax",
+    "Apertus",
+    "Inkling",
+    "Laguna",
+];
+
+fn is_ai_topic(text: &str) -> bool {
     text.split_whitespace()
+        .flat_map(|word| word.split('-').flat_map(|word| word.split('\'')))
         .any(|word| match sanitize_word(word) {
-            "AI" | "Claude" | "Anthropic" | "DeepSeek" | "Gemini" | "Mistral" | "OpenRouter" => {
-                true
-            }
+            w if AI_WORDS.contains(&w) => true,
             w if w.starts_with("LLM") || w.starts_with("Model") || w.starts_with("Qwen") => true,
             _ => false,
         })
         || text.contains("vibe code")
         || text.contains("language model")
+        || text.contains("inference")
 }
 
-fn is_rust(text: &str) -> bool {
+fn is_rust_topic(text: &str) -> bool {
     text.split_whitespace().any(|word| {
         let word = sanitize_word(word);
         word.starts_with("Rust")
@@ -487,9 +521,9 @@ static RUST: LazyLock<Arc<Image>> = LazyLock::new(|| {
 });
 
 fn maybe_icon(text: &str) -> Option<TitleIcon> {
-    if is_ai_slop(text) {
+    if is_ai_topic(text) {
         Some(TitleIcon::AI)
-    } else if is_rust(text) {
+    } else if is_rust_topic(text) {
         Some(TitleIcon::Rust)
     } else {
         None
