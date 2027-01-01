@@ -1,44 +1,6 @@
 //! Simple themes
 use gpui::{WindowAppearance, rgb};
 
-mod light {
-    pub const TEXT_COLOR: u32 = 0x444444;
-    pub const TEXT_HOVER: u32 = 0x00000;
-    pub const BACKGROUND_COLOR: u32 = 0xb3b3b3;
-    pub const HOVER: u32 = 0xe0e4eb;
-    pub const TEXT_INCREASING: u32 = 0x15803D;
-    pub const TEXT_DECREASING: u32 = 0xd70000;
-    pub const SURFACE: u32 = 0xf2f2f2;
-    pub const BORDER: u32 = 0xb5bfc9;
-    pub const COMMENT_BORDER: u32 = 0x8a9aa8;
-    pub const ARTICLE_TEXT: u32 = 0xc6ebd9;
-    pub const DIVIDER: u32 = 0xc0c4c8;
-    pub const TITLE_BAR_BG: u32 = 0xcccccc;
-    pub const POPOVER_BG: u32 = 0xffffff;
-    pub const SELECTED: u32 = 0xcfe3fb;
-    pub const COMMENT_BUBBLE: u32 = 0x336680;
-    pub const BUTTON: u32 = 0xb3e6ff;
-}
-
-mod dark {
-    pub const TEXT_COLOR: u32 = 0xbfbfbf;
-    pub const TEXT_HOVER: u32 = 0xFFFFFF;
-    pub const BACKGROUND_COLOR: u32 = 0x121212;
-    pub const HOVER: u32 = 0x2A2A2A;
-    pub const TEXT_INCREASING: u32 = 0x57e389;
-    pub const TEXT_DECREASING: u32 = 0xed333b;
-    pub const SURFACE: u32 = 0x1e1e1e;
-    pub const BORDER: u32 = 0x3a3a3a;
-    pub const COMMENT_BORDER: u32 = 0x4a4a4a;
-    pub const ARTICLE_TEXT: u32 = 0x204060;
-    pub const DIVIDER: u32 = 0x4f4f4f;
-    pub const TITLE_BAR_BG: u32 = 0x262626;
-    pub const POPOVER_BG: u32 = 0x808080;
-    pub const SELECTED: u32 = 0x323232;
-    pub const COMMENT_BUBBLE: u32 = 0xcc6699;
-    pub const BUTTON: u32 = 0x1d3a49;
-}
-
 #[derive(Debug, Copy, Clone)]
 pub enum Theme {
     Dark,
@@ -48,118 +10,116 @@ pub enum Theme {
 impl Theme {
     pub fn bg(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::BACKGROUND_COLOR,
-            Theme::Light => light::BACKGROUND_COLOR,
+            Theme::Dark => 0x121212,
+            Theme::Light => 0xB3B3B3,
         })
     }
 
     pub fn text_color(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::TEXT_COLOR,
-            Theme::Light => light::TEXT_COLOR,
+            Theme::Dark => 0xBFBFBF,
+            Theme::Light => 0,
         })
     }
 
     pub fn hover(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::HOVER,
-            Theme::Light => light::HOVER,
+            Theme::Dark => 0x2A2A2A,
+            Theme::Light => 0xE0E4EB,
         })
     }
 
     pub fn text_increasing(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::TEXT_INCREASING,
-            Theme::Light => light::TEXT_INCREASING,
+            Theme::Dark => 0x57E389,
+            Theme::Light => 0x15803D,
         })
     }
 
     pub fn text_decreasing(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::TEXT_DECREASING,
-            Theme::Light => light::TEXT_DECREASING,
+            Theme::Dark => 0xED333B,
+            Theme::Light => 0xD70000,
         })
     }
 
     pub fn surface(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::SURFACE,
-            Theme::Light => light::SURFACE,
+            Theme::Dark => 0x1E1E1E,
+            Theme::Light => 0xF2F2F2,
         })
     }
 
     pub fn border(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::BORDER,
-            Theme::Light => light::BORDER,
+            Theme::Dark => 0x3A3A3A,
+            Theme::Light => 0xB5BFC9,
         })
     }
 
     pub fn comment_border(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::COMMENT_BORDER,
-            Theme::Light => light::COMMENT_BORDER,
+            Theme::Dark => 0x4A4A4A,
+            Theme::Light => 0x8A9AA8,
         })
     }
 
     pub fn article_text(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::ARTICLE_TEXT,
-            Theme::Light => light::ARTICLE_TEXT,
+            Theme::Dark => 0x204060,
+            Theme::Light => 0xC6EBD9,
         })
     }
 
     pub fn divider(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::DIVIDER,
-            Theme::Light => light::DIVIDER,
+            Theme::Dark => 0x4F4F4F,
+            Theme::Light => 0xC0C4C8,
         })
     }
 
     pub fn title_bar_bg(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::TITLE_BAR_BG,
-            Theme::Light => light::TITLE_BAR_BG,
+            Theme::Dark => 0x262626,
+            Theme::Light => 0xCCCCCC,
         })
     }
 
     pub fn popover_bg(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::POPOVER_BG,
-            Theme::Light => light::POPOVER_BG,
+            Theme::Dark => 0x808080,
+            Theme::Light => 0xFFFFFF,
         })
     }
 
     pub fn bg_selected(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::SELECTED,
-            Theme::Light => light::SELECTED,
+            Theme::Dark => 0x323232,
+            Theme::Light => 0xCFE3FB,
         })
     }
 
     pub fn text_hover(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::TEXT_HOVER,
-            Theme::Light => light::TEXT_HOVER,
+            Theme::Dark => 0xFFFFFF,
+            Theme::Light => 0,
         })
     }
 
     pub fn comment_bubble(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::COMMENT_BUBBLE,
-            Theme::Light => light::COMMENT_BUBBLE,
+            Theme::Dark => 0xCC6699,
+            Theme::Light => 0x336680,
         })
     }
 
     pub fn button(&self) -> gpui::Rgba {
         rgb(match self {
-            Theme::Dark => dark::BUTTON,
-            Theme::Light => light::BUTTON,
+            Theme::Dark => 0x1D3A49,
+            Theme::Light => 0xB3E6FF,
         })
     }
 }
-
-// impl Global for Theme {}
 
 impl From<WindowAppearance> for Theme {
     fn from(appearance: WindowAppearance) -> Self {

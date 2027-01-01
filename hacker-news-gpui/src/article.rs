@@ -345,7 +345,7 @@ impl ArticleView {
                             )
                         }
                     })
-                    .hover(|style| style.text_color(theme.text_hover())),
+                    .hover(|style| style.text_color(theme.text_hover()).underline()),
             )
             .child(
                 div()
@@ -497,6 +497,7 @@ fn is_ai_topic(text: &str) -> bool {
         || text.contains("vibe code")
         || text.contains("language model")
         || text.contains("inference")
+        || (text.contains("open") && text.contains("weight"))
 }
 
 fn is_rust_topic(text: &str) -> bool {
