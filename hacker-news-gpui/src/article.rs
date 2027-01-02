@@ -443,15 +443,6 @@ fn animate_order_change(
         .into_any_element()
 }
 
-fn sanitize_word(word: &str) -> &str {
-    word.trim_suffix('\"')
-        .trim_suffix('\'')
-        .trim_suffix('?')
-        .trim_suffix('.')
-        .trim_suffix(',')
-        .trim_suffix(':')
-}
-
 const AI_WORDS: &[&str] = &[
     "AI",
     "GPT",
@@ -484,27 +475,50 @@ const AI_WORDS: &[&str] = &[
     "Apertus",
     "Inkling",
     "Laguna",
+    "TRELLIS",
+    "Agentic",
 ];
 
-fn is_ai_topic(text: &str) -> bool {
+fn split_words(text: &str) -> impl Iterator<Item = &str> {
     text.split_whitespace()
-        .flat_map(|word| word.split('-').flat_map(|word| word.split('\'')))
-        .any(|word| match sanitize_word(word) {
-            w if AI_WORDS.contains(&w) => true,
-            w if w.starts_with("LLM") || w.starts_with("Model") || w.starts_with("Qwen") => true,
+        .flat_map(|w| w.split('\''))
+        .flat_map(|w| w.split('.'))
+        .flat_map(|w| w.split(','))
+        .flat_map(|w| w.split(':'))
+        .flat_map(|w| w.split('?'))
+        .flat_map(|w| w.split('"'))
+        .flat_map(|w| w.split('\''))
+        .flat_map(|w| w.split('-'))
+}
+
+fn any_with_next<I: IntoIterator>(
+    iter: I,
+    mut pred: impl FnMut(I::Item, Option<&I::Item>) -> bool,
+) -> bool {
+    let mut it = iter.into_iter().peekable();
+    while let Some(current) = it.next() {
+        if pred(current, it.peek()) {
+            return true;
+        }
+    }
+    false
+}
+
+fn is_ai_topic(text: &str) -> bool {
+    any_with_next(split_words(text), |current, next| {
+        match (current, next.copied()) {
+            (c, _) if AI_WORDS.contains(&c) => true,
+            ("open", Some("weight")) => true,
+            ("language", Some("model")) => true,
+            ("vibe", Some(n)) if n.starts_with("code") => true,
+            (c, _) if c.starts_with("LLM") => true,
             _ => false,
-        })
-        || text.contains("vibe code")
-        || text.contains("language model")
-        || text.contains("inference")
-        || (text.contains("open") && text.contains("weight"))
+        }
+    })
 }
 
 fn is_rust_topic(text: &str) -> bool {
-    text.split_whitespace().any(|word| {
-        let word = sanitize_word(word);
-        word.starts_with("Rust")
-    })
+    split_words(text).any(|word| word == "Rust")
 }
 
 static AI_ROBOT: LazyLock<Arc<Image>> = LazyLock::new(|| {
